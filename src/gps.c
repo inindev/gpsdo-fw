@@ -93,7 +93,7 @@ static bool fifo_read(volatile fifo_buffer_t* fifo, uint8_t* c)
     return true;
 }
 
-#define GPS_RX_BUFFER_SIZE  20
+#define GPS_RX_BUFFER_SIZE  64
 #define COMM_RX_BUFFER_SIZE 1
 
 volatile uint8_t gps_it_buf[GPS_RX_BUFFER_SIZE];
@@ -101,9 +101,11 @@ volatile uint8_t comm_it_buf[COMM_RX_BUFFER_SIZE];
 
 static void gps_start_gps_rx()
 {
-    if (HAL_UART_Receive_DMA(&huart3, (uint8_t*)gps_it_buf, GPS_RX_BUFFER_SIZE) != HAL_OK) {
+    // Data is handed over when the line goes idle (end of an NMEA burst) or the buffer is full
+    if (HAL_UARTEx_ReceiveToIdle_DMA(&huart3, (uint8_t*)gps_it_buf, GPS_RX_BUFFER_SIZE) != HAL_OK) {
         Error_Handler();
     }
+    __HAL_DMA_DISABLE_IT(huart3.hdmarx, DMA_IT_HT);
 }
 
 static void gps_start_comm_rx()
@@ -213,16 +215,26 @@ void gps_reconfigure_comm_uart(uint32_t baudrate)
     gps_start_comm_rx();
 }
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef* huart, uint16_t Size)
 {
     if (huart == &huart3) {
-        for (size_t i = 0; i < GPS_RX_BUFFER_SIZE; i++) {
+        // Half transfer interrupt is disabled after start; should one still get through,
+        // reception goes on and its bytes come again with the final event
+        if (HAL_UARTEx_GetRxEventType(huart) == HAL_UART_RXEVENT_HT) {
+            return;
+        }
+        for (size_t i = 0; i < Size; i++) {
             if (!fifo_write(&fifo_buffer_gps, gps_it_buf[i])) {
                 ++gps_fifo_overflow_gps;
             }
         }
         gps_start_gps_rx();
-    } else if (huart == &huart2) {
+    }
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
+{
+    if (huart == &huart2) {
         for (size_t i = 0; i < COMM_RX_BUFFER_SIZE; i++) {
             if (!fifo_write(&fifo_buffer_comm, comm_it_buf[i])) {
                 ++gps_fifo_overflow_comm;
