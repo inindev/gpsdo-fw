@@ -63,10 +63,17 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
         pps_overflows++;
     } else if (htim == &htim2) {
         // TIM2 is configure for 1 second count
+        // Snapshot TIM1 at the PPS output instant (CNT first, then the update flag:
+        // a wrap between the two reads then shows up as flag set with a large count)
+        uint32_t tim1_count = TIM1->CNT;
+        bool tim1_overflow_pending = __HAL_TIM_GET_FLAG(&htim1, TIM_FLAG_UPDATE) != RESET;
         // PPS output signal
         HAL_GPIO_WritePin(PPS_OUTPUT_GPIO_Port, PPS_OUTPUT_Pin, 1);
-        pps_capture = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
-        pps_overflows = 0;
+        pps_capture = tim1_count;
+        // A pending TIM1 wrap with a small count happened before the snapshot but will
+        // still be counted into pps_overflows when TIM1 is serviced: start at -1 so it
+        // cancels out. A large count means the wrap came after the snapshot and counts.
+        pps_overflows = (tim1_overflow_pending && tim1_count < 0x8000) ? (uint32_t)-1 : 0;
         last_pps_out = HAL_GetTick();
         pps_out_up = true;
         // PPS LED1 blink
