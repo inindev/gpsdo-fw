@@ -49,11 +49,6 @@ uint32_t gps_fifo_overflow_comm  = 0;
 volatile bool gps_comm_send_pgdox = true;
 uint32_t gps_last_pgdos_generated_sec = 0;
 
-// Indicates whether this is the first GPS UART RX after an MCU or UART reset.
-// When 'true', errors are cleared because the GPS module sends data before
-// UART initialization, which causes frame or noise errors.
-static volatile bool gps_first_gps_uart_rx = false;
-
 #define FIFO_BUFFER_SIZE 1024
 
 typedef struct {
@@ -209,7 +204,6 @@ static void gps_reconfigure_uart(UART_HandleTypeDef *huart, uint32_t baudrate)
 void gps_reconfigure_gps_uart(uint32_t baudrate)
 {
     gps_reconfigure_uart(&huart3, baudrate);
-    gps_first_gps_uart_rx = true;
     gps_start_gps_rx();
 }
 
@@ -227,7 +221,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
                 ++gps_fifo_overflow_gps;
             }
         }
-        gps_first_gps_uart_rx = false;
         gps_start_gps_rx();
     } else if (huart == &huart2) {
         for (size_t i = 0; i < COMM_RX_BUFFER_SIZE; i++) {
@@ -241,18 +234,24 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart)
 {
-    if (huart == &huart3 && gps_first_gps_uart_rx) {
-        // This is the first GPS UART RX after an MCU or UART reset.
-        // Error likely occurred because the GPS module sent data before UART initialization.
-        // This is an expected situation, so we only need to restart the RX.
-        HAL_UART_DMAStop(huart);
+    // For blocking errors (any error in DMA mode, overrun in IT mode) HAL has already
+    // ended the reception and set RxState to READY, so it has to be restarted here.
+    // Non-blocking errors in IT mode leave the reception running: don't start it twice.
+    if (huart->RxState != HAL_UART_STATE_READY) {
+        return;
+    }
+    if (huart == &huart3) {
+        // SR then DR read clears any error flag left (PE/FE/NE/ORE)
+        __HAL_UART_CLEAR_PEFLAG(huart);
         gps_start_gps_rx();
+    } else if (huart == &huart2) {
+        __HAL_UART_CLEAR_PEFLAG(huart);
+        gps_start_comm_rx();
     }
 }
 
 void gps_start_it()
 {
-    gps_first_gps_uart_rx = true;
     gps_start_gps_rx();
     gps_start_comm_rx();
 }
