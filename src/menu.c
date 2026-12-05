@@ -243,6 +243,10 @@ void menu_set_current_menu(uint8_t current_menu)
 
 void save_config()
 {
+    // Flash erase/program stalls the CPU for tens of ms and TIM1 overflows are lost:
+    // discard the next 2 PPS captures (one may be latched during the stall and handled
+    // late, and the interval after it also spans the stall)
+    pps_discard_count = 2;
     if (!EE_Write())
     {
         // Display EEPROM write error

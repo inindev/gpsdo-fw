@@ -40,6 +40,7 @@ volatile bool     sync_pps_out     = false;
 volatile bool     pps_ppm_auto_sync= false;
 volatile bool     pwm_auto_save    = false;
 volatile bool     update_trend     = false;
+volatile uint8_t  pps_discard_count = 0;
 
 // Lock outputs
 volatile bool     gps_lock_status  = false;
@@ -229,9 +230,16 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
         // (it wins ties against TIM2). Either way timer_overflows goes from -1 back to 0.
         uint32_t early_overflow = (__HAL_TIM_GET_FLAG(htim, TIM_FLAG_UPDATE) != RESET && capture < 0x8000) ? 1 : 0;
 
+        // Samples spanning a flash write are wrong (TIM1 overflows are lost while the CPU is stalled)
+        bool discard = false;
+        if (pps_discard_count > 0) {
+            pps_discard_count--;
+            discard = true;
+        }
+
         uint32_t current_tick = HAL_GetTick();
         // Ignore first capture and do a sanity check on elapsed time since previous PPS
-        if (!first && current_tick - last_pps < 1300) {
+        if (!first && !discard && current_tick - last_pps < 1300) {
             // See if we need to resync MCU PPS Out
             pps_error = (capture - pps_capture + /*(TIM1->ARR + 1)*/ 65536 * (pps_overflows + early_overflow)) - TARGET_FREQ /*HAL_RCC_GetHCLKFreq()*/;
             if(pps_sync_on && (sync_pps_out ||(abs(pps_error) >= pps_sync_threshold)))
