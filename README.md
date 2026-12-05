@@ -7,19 +7,20 @@ This is an alternative firmware for the BH3SAP GPSDO sold on various platforms.
 ### Firmware Variants
 
 There are two firmware variants:
-- `AutoSave` � settings are saved to flash memory automatically.
-- `NoAutoSave` � settings are stored in RAM and are not saved automatically, minimizing MCU flash writes. This variant provides a `Save Settings` menu item that allows the user to store the settings permanently in flash memory.
+- `AutoSave` – settings are saved to flash memory automatically.
+- `NoAutoSave` – settings are stored in RAM and are not saved automatically, minimizing MCU flash writes. This variant provides a `Save Settings` menu item that allows the user to store the settings permanently in flash memory.
 
 ### Usage
 
-Power on the device with GPS antenna connected. Wait a long while for the PPB to reach close to zero. When the PPB is stabilized close to zero, the GPSDO is considered locked (padlock icon) and it will automatically apply the current PWM value to the settings.
+Power on the device with GPS antenna connected. Wait a long while for the PPB to reach close to zero. Once the mean PPB is within the `PPB Lock Threshold` (see [GPSDO Lock](#gpsdo-lock)), the GPSDO is considered locked (padlock icon). The first time the mean PPB reaches zero, the current PWM value is automatically applied to the settings (if `PWM auto store` is `ON`, the default).
 
 This PWM value will then be used on the next boot as a startup value.
 
 The current PWM value can also be manually applied to the settings by going to `PWM` menu and press the encoder twice (a message will be shown after the first press).
 
+Before first use, set the `OCXO model` in the `PPB` menu to match the oscillator fitted in your unit, and check the [Troubleshooting section](#troubleshooting), in particular the [OCXO wiring issue](#flickering-screen--impossible-to-get-the-gpsdo-to-lock).
 
-The [original manual](./doc/gpsdo-documentation.pdf) for the device talks about running the device without a GPS antenna after calibration, but I would advice against that since the oscillator seems sensitive to both ambient temperature, vibrations and orientation. Best results will be had when the GPS antenna is connected at all times.
+The [original manual](./doc/gpsdo-documentation.pdf) for the device talks about running the device without a GPS antenna after calibration, but I would advise against that since the oscillator seems sensitive to both ambient temperature, vibrations and orientation. Best results will be had when the GPS antenna is connected at all times.
 
 ### Menu system
 
@@ -39,12 +40,12 @@ Here is the menu tree :
 - `PPB Menu`: displays current PPB value
   - `Mean value`: the mean PPB value (running average over 128 seconds)
   - `Instant value`: last calculated PPB value
-  - `Frequency`: the measured current MCU frequency (based on the number ot ticks counted between two GPS PPS pulses, should be around 70 000 000 for 70 MHz)
+  - `Frequency`: the measured current MCU frequency (based on the number of ticks counted between two GPS PPS pulses, should be around 70 000 000 for 70 MHz)
   - `Error`: the last measured frequency error (in Hz)
   - `Correction`: the last correction applied to PWM value
   - `PWM`: the current PWM value
-  - `OCXO model`: press to set the OCXO model installed on your GPSDO to ISOTEMP or OX256B (this will adjust warmup time and default PWM value)
-  - `Warm-up duration`: press to set the warmup duration is seconds (time to wait after boot to let the OCXO warm-up before starting PWM correction)
+  - `OCXO model`: press to set the OCXO model installed on your GPSDO to ISOTEMP or OX256B (this will adjust warmup time and default PWM value: 70 s and 32000 for ISOTEMP, 100 s and 38000 for OX256B; the default PWM value is only used until a PWM value has been stored)
+  - `Warm-up duration`: press to set the warmup duration in seconds (time to wait after boot to let the OCXO warm-up before starting PWM correction)
   - `Algorithm selection`: press to select the algorithm used to adjust PWM value; there are 4 available algorithms:
       - `Eric-H`: Based on ppm value rather than frequency error (uses 128s rolling average rather than instant values)
       - `Eric-H+`(default): Eric-H algorithm modified for control loop overshoot suppression
@@ -52,11 +53,11 @@ Here is the menu tree :
       - `Fredzo`: Same logic as dankar's, but with faster correction when frequency error is >= 2
   - `Correction factor`: press to adjust the responsiveness of the correction algorithm :
       - For `Eric-H` and `Eric-H+` algorithms, the default correction factor is 300, increasing it will slow down the PWM adjustment
-      - For `Dankar` and `Fredzo` algorithms, the default correction factor is 10, a value bellow 10 will slow down PWM adjustment and a value above 10 will speed it up
+      - For `Dankar` and `Fredzo` algorithms, the default correction factor is 10, a value below 10 will slow down PWM adjustment and a value above 10 will speed it up
   - `Millis`: the gap in milliseconds between GPS PPS reference and MCU calculated PPS (should be 0)
   - `PWM auto store`: press to set the PWM auto-store status (when set to `ON`, PWM value will be applied to the settings the first time PPB mean value reaches 0)
-  - `PPS auto resync`: press to set the PWM auto-sync status (when set to `ON`, MCU Controlled PPS output will automatically be resynced to GPS PPS Output the first time PPB mean value reaches 0)
-  - `PPB Lock Threshold`: press to set the PPB threshold value above which GPSDO is considered locked
+  - `PPS auto resync`: press to set the PPS auto-resync status (when set to `ON`, MCU Controlled PPS output will automatically be resynced to GPS PPS Output the first time PPB mean value reaches 0)
+  - `PPB Lock Threshold`: press to set the PPB threshold: the GPSDO is considered locked when the mean PPB value is within ± this value (default 0.50, adjustable in steps of 0.05)
   - `Exit`: press to exit the PPB sub-menu
 - `PWM Screen`: the current PWM value, press the encoder twice to apply this value to the settings
 - `GPS Menu`: displays the number of detected satellites and the current GPS time
@@ -68,16 +69,16 @@ Here is the menu tree :
   - `Locator`: the IARU Locator for the current GPS position
   - `Altitude`: the GPS detected altitude (in meters)
   - `Geoid`: the Geoid-to-ellipsoid separation (in meters)
-  - `Sat. #`: the numner of satellites
+  - `Sat. #`: the number of satellites
   - `HDOP`: the current Horizontal Dilution Of Precision value
-  - `GPS BR`: (__*don't mess with this unless you know what you are doing !*__): sets the GPS UART communication baudrate (for GPSDO equipped with ATGM336H GPS modules, changing this will also send a command to change the GPS module baudrate accordingly *BUT* ATGM336H modules installed in the GPSDO have been reported to have a weak battery and don't retain this setting for a very long time... passed this time the module will return to default 9600 bauds, breaking the communication with the bluepill (see [Troubleshooting section](#no-time-on-the-display)))
+  - `GPS BR`: (__*don't mess with this unless you know what you are doing !*__): sets the GPS UART communication baudrate (for GPSDO equipped with ATGM336H GPS modules, changing this will also send a command to change the GPS module baudrate accordingly *BUT* ATGM336H modules installed in the GPSDO have been reported to have a weak battery and don't retain this setting for a very long time... past this time the module will return to default 9600 bauds, breaking the communication with the bluepill (see [Troubleshooting section](#no-time-on-the-display)))
   - `PC BR`: sets the PC communication port baudrate; this rate should be higher than the GPS module's UART baudrate to prevent communication errors; the default value of 115200 is recommended
   - `$PGDOx`: enables or disables custom [$PGDOx frames](./doc/NMEA-0183-extention-PGDOx.md) (when set to `ON`, the device transmits custom `$PGDOx` frames used by the PC software to monitor device state)
   - `GPS Err`: the total counts of invalid GPS frames and FIFO buffer overflows, in the following format: &lt;Invalid GPS Frames&gt;/&lt;GPS FIFO Overflows&gt;/&lt;PC Comm. Port FIFO Overflows&gt;
   - `Time Zone offset`: sets the number of hours (-14/+14) to shift the displayed time from UTC to match local time
   - `Date Format`: sets the date format (either `dd/mm/yy` (default value), `mm/dd/yy`, `yy/mm/dd`, `dd.mm.yy` or `yy-mm-dd`)
-  - `Model`: displays the detected GPS module model, press to manually set the GPS module model
-  - `Frame`: displays to first characters of the last frame received from the GPS module
+  - `Model`: displays the detected GPS module model, press to manually set the GPS module model (`ATGM336H`, `NEO-6M`, `NEO-M9N` or `Auto`)
+  - `Frame`: displays the first characters of the last frame received from the GPS module
   - `Exit`: press to exit the GPS sub-menu
 - `Uptime Screen` : displays the number of seconds elapsed since last boot
 - `GGA Frames Screen`: the number of GGA frames received from the GPS module since last boot
@@ -96,12 +97,12 @@ Here is the menu tree :
 
 #### Main screen
 ![Main Screen](./doc/main-screen.jpg)
-The top left corner of the `Main Scren` contains an indicator for PPS pulses. Next to that is the current number of satellites used by the GPS module. To the right of that is the current measured PPB error.
+The top left corner of the `Main Screen` contains an indicator for PPS pulses. Next to that is the current number of satellites used by the GPS module. To the right of that is the current measured PPB error.
 Bottom line is the current UTC time from GPS module.
 
 #### Trend screen
 ![Trend Screen](./doc/trend-screen.jpg)
-The top left corner of the `Trend Scren` contains an indicator for PPS pulses (using default characters from the LCD driver, custom characters being used for graphical trend display).
+The top left corner of the `Trend Screen` contains an indicator for PPS pulses (using default characters from the LCD driver, custom characters being used for graphical trend display).
 Next to that is the current number of satellites used by the GPS module. To the right of that is the current measured PPB error.
 Bottom line is a graphical representation of the PPB trend over time.
 
@@ -113,7 +114,7 @@ After boot, the GPSDO with `AutoSave` firmware will automatically display the la
 The `NoAutoSave` firmware always starts with the `Main Screen`.
 
 #### GPSDO Lock
-GPSDO is considered locked when the mean PPB value (running average over 128 seconds) is above the `PPB Lock Threshold` setting in `PPB` menu.
+GPSDO is considered locked when the mean PPB value (running average over 128 seconds) is within ± the `PPB Lock Threshold` setting in `PPB` menu (default 0.50 PPB). The lock is only evaluated once 128 seconds of measurements have been collected after warm-up.
 
 The GPSDO locked status can be monitored with the padlock icon on the main screen:
 ![GPSDO Lock](./doc/gpsdo-lock.png)
@@ -136,11 +137,11 @@ First you need to open it to access the bluepill board inside it.
 To do so, you only need to remove the 4 screws at the top left and right sides of the front and back panels of your GPSDO:
 ![Open Case](./doc/open-case.jpg)
 
-You now have access to the bluepill board, but you need to bend the 4 pins of the programing interface header to the top so that you can plug Dupont wires to that header:
+You now have access to the bluepill board, but you need to bend the 4 pins of the programming interface header to the top so that you can plug Dupont wires to that header:
 ![Bend pins](./doc/st-link-connection.jpg)
 
 You can now launch the [STM32CubeProgrammer software](https://www.st.com/en/development-tools/stm32cubeprog.html) click `Connect`, click `Open File`, select the `gpsdo.bin` file downloaded in the [Release section](./../../releases) and hit `Download` in STM32CubeProgrammer:
-![Bend pins](./doc/stm32-cube-programmer.png)
+![STM32CubeProgrammer](./doc/stm32-cube-programmer.png)
 
 For video instructions, you can check [Tony Albus's BH3SAP GPSDO review at 7'20''](https://www.youtube.com/watch?v=FxD5QzaOiZ4&t=440s): 
 [![Tony Albus's BH3SAP GPSDO review](https://img.youtube.com/vi/FxD5QzaOiZ4/0.jpg)](https://www.youtube.com/watch?v=FxD5QzaOiZ4&t=440s)
@@ -150,25 +151,36 @@ For video instructions, you can check [Tony Albus's BH3SAP GPSDO review at 7'20'
 #### No time on the display
 If the current time is not displayed on the main screen, it most likely is because the UART communication between the bluepill board and the GPS module is broken.
 
-To fix that, go the the GPS menu and set the baudrate to the default 9600 value.
+To fix that, go to the GPS menu and set the baudrate to the default 9600 value.
 
-It's generally not a good idea to change the baudrate of the GPS module since ATGM336H modules installed in the GPSDO have been reported to have a weak battery. They don't retain the baudrate setting for more than 10 to 20 minutes. Passed this time the module will return to default 9600 bauds and break the communication with the bluepill.
+It's generally not a good idea to change the baudrate of the GPS module since ATGM336H modules installed in the GPSDO have been reported to have a weak battery. They don't retain the baudrate setting for more than 10 to 20 minutes. Past this time the module will return to default 9600 bauds and break the communication with the bluepill.
 
 #### Flickering screen / impossible to get the GPSDO to lock
-Later versions of the GPSDO come with a different OCXO than the original ISOTEMP model. This new OCXO, a Bowei OX256B-T-LU-V-10M, has a weaker output signal than the ISOTEMP. This weaker signal is not strong enough to drive the bluepill OSCin input through the onboard quartz like the ISOTEMP does.
+Later versions of the GPSDO come with a different OCXO than the original ISOTEMP model. This new OCXO, a Bowei OX256B-T-LU-V-10M ([series datasheet](./doc/OX25X.pdf); the exact model is not listed in it), has a weaker output signal than the ISOTEMP. This weaker signal is not strong enough to drive the bluepill OSCin input through the onboard quartz like the ISOTEMP does.
 
 The good news is that it should not need to do so if the wiring of the GPSDO had been done correctly!...
 
-So far, all produced GPSDO units have been reported to have a wrong connection bellow the bluepill board, sending the OCXO output to PIN6 (OSCout) rather than PIN5 (OSCin). This can easily be fixed by resoldering the red wire to the other pin of the quartz (on C13 side) like shown bellow.
+So far, all produced GPSDO units have been reported to have a wrong connection below the bluepill board, sending the OCXO output to PIN6 (OSCout) rather than PIN5 (OSCin). This can easily be fixed by resoldering the red wire to the other pin of the quartz (on C13 side) like shown below.
 
 Wrong pin:
-![GPS Passthrough](./doc/gpsdo-wrong-pin.jpg)
+![Wrong pin](./doc/gpsdo-wrong-pin.jpg)
 
 
 Fix:
-![GPS Passthrough](./doc/gpsdo-fix-pin.jpg)
+![Fixed pin](./doc/gpsdo-fix-pin.jpg)
 
 This wrong wiring does not seem to have an impact on GPSDOs with ISOTEMP OCXO installed, that might explain why it has not been detected at design time.
+
+Some users also remove the bluepill's own crystal and its two loading capacitors, since the firmware expects an external clock on OSCin and does not use the crystal.
+
+#### Blank screen or no satellites after power-up
+Some units only start correctly after pressing the reset button on the bluepill board, sometimes several times. If the screen stays blank, first try switching off for a few seconds and on again; if the time and satellite count still don't appear, press the bluepill reset button.
+
+#### PWM stuck at 65535 and PPB not reaching zero
+If the PWM value climbs to its maximum (65535) and the PPB value stays far from zero (several hundred PPB has been reported), the OCXO cannot be tuned to 10 MHz within the available control voltage range. This has been reported with the OX256B OCXO. Check that the `OCXO model` setting matches your oscillator. This firmware drives the PWM output in open-drain mode, which already gives a wider tuning voltage range than earlier firmware versions; if the PWM is still stuck, the OCXO is probably out of its tuning range and users have fixed it by replacing the OCXO. See the [hardware notes](./doc/eevblog-notes.md#pwm-stuck-at-maximum) for details.
+
+#### More hardware issues and modifications
+Findings from the [EEVblog forum thread](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/) about this GPSDO (partial schematics, output waveform and power supply modifications, GPS module options and other firmware forks) are collected in [doc/eevblog-notes.md](./doc/eevblog-notes.md).
 
 ### Hardware Extensions
 
@@ -203,17 +215,19 @@ These two pins and ground can be routed to an external header on the backside of
 
 Pins `PA0` and `PA1` can be used to drive LEDs showing GPS Lock and GPSDO Lock status.
 
-`PA0` will be pulled low as soon as the GPS module is locked and `PA1` will be pulled low when PPB mean value goes above the set threshold.
+`PA0` will be pulled low while PPS pulses are received from the GPS module (it goes high again if no pulse is received for 1.5 seconds), and `PA1` will be pulled low while the GPSDO is locked (mean PPB value within ± the `PPB Lock Threshold`, see [GPSDO Lock](#gpsdo-lock)).
+
+The bluepill's onboard LED (PC13) also toggles on each GPS PPS pulse.
 
 ![GPS Lock and GPSDO Lock outputs](./doc/gps-gpsdo-lock-output.png)
 
 ### Theory of operation
 
-Most of this is based on reverse engineering the circuit, and which pins certain things were connected to. The base of the device is a [Bluepill board](https://os.mbed.com/users/hudakz/code/STM32F103C8T6_Hello/) with a STM32F103C8T6 MCU. The oscillator is an Isotemp [143-141 OCXO](./doc/OCXO-143-Series.pdf) which can be trimmed with a DC voltage. The output of the oscillator is buffered by a OPA692 and has an output resistor of 51 Ohms. The GPS differs between models, some have an [ATGM336H](./doc/2501061039_ZHONGKEWEI-ATGM336H-5N31_C90770.pdf) and others a u-blox Neo-6M (perhaps not authentic); both are communicating with Bluepill board through UART3 in [NMEA protocol](./doc/NMEA_Reference_Manual-Rev2.1-Dec07.pdf). The 1PPS output from the GPS is not buffered, so it has very high output impedance.
+Most of this is based on reverse engineering the circuit, and which pins certain things were connected to. The base of the device is a [Bluepill board](https://os.mbed.com/users/hudakz/code/STM32F103C8T6_Hello/) with a STM32F103C8T6 MCU (STM32F103CBT6 on some units, often not genuine ST parts). The oscillator is an Isotemp [143-141 OCXO](./doc/OCXO-143-Series.pdf) on earlier units and a Bowei OX256B-T-LU-V-10M ([series datasheet](./doc/OX25X.pdf)) on later ones; both can be trimmed with a DC voltage. The output of the oscillator is buffered by an OPA692 and has an output resistor of 51 Ohms. The GPS differs between models, some have an [ATGM336H](./doc/2501061039_ZHONGKEWEI-ATGM336H-5N31_C90770.pdf) and others a u-blox Neo-6M (perhaps not authentic); both communicate with the Bluepill board through UART3 using the [NMEA protocol](./doc/NMEA_Reference_Manual-Rev2.1-Dec07.pdf). The firmware also has a NEO-M9N setting, which has not been reported as tested. The 1PPS output from the GPS is not buffered, so it has very high output impedance.
 
-* The OCXO is connected to the OSC_IN on the Bluepill board. The MCU is configured to be driven by an oscillator, so the crystal mounted on the Bluepill does nothing.
+* The OCXO output is connected to OSC_IN on the Bluepill board (through a capacitor and a resistor on the main board). The MCU is configured for an external clock (HSE bypass), so the crystal mounted on the Bluepill is not used. On units with the [wiring error](#flickering-screen--impossible-to-get-the-gpsdo-to-lock), the OCXO is connected to OSC_OUT instead, and only reaches OSC_IN through the crystal.
 * The PPS is connected to the CH1 input on TIM1.
-* The VCO is controlled via PWM from CH2 of TIM1. The PWM signal is sent to a couple of low pass filters, giving a DC voltage.
+* The VCO is controlled via PWM from CH2 of TIM1 (PA9, about 1068 Hz: 70 MHz / 65536). The output is open-drain; the main board pulls it up to 5 V (a 560 Ohm pull-up has been reported), and the PWM signal is sent to a couple of low pass filters, giving a DC voltage.
 
 The MCU will PLL the clock up to 70MHz and then TIM1 is setup to count the internal 70MHz clock, while being gated by the PPS pulse from the GPS module. This means that it continually counts how many cycles on the clock passes between each PPS pulse. This is then used to adjust the VCO.
 
@@ -227,7 +241,14 @@ The displayed PPB error is a long running average. It counts the number of clock
 
 #### Linux / OSX
 
-Clone the repo, update submodules and do the cmake (Or just download a release). You should not need any other dependencies than arm-none-eabi-gcc. The bluepill can be flashed in multiple ways, check the documentation for it for information. Included is a openocd configuration for connecting to the device via SWD using a JLink adapter.
+Clone the repo, update submodules and do the cmake (Or just download a release). You should not need any other dependencies than arm-none-eabi-gcc and Ninja. Use one of the CMake presets, which select the build type and the firmware variant, for example:
+
+```sh
+cmake --preset MinSizeRel-AutoSave
+cmake --build --preset MinSizeRel-AutoSave
+```
+
+This produces `build/MinSizeRel-AutoSave/gpsdo-MinSizeRel.bin`. Without a preset, `EEPROM_AUTO_SAVE` must be given on the command line (`-DEEPROM_AUTO_SAVE=1` for `AutoSave`, `0` for `NoAutoSave`). The bluepill can be flashed in multiple ways, check the documentation for it for information. Included is a openocd configuration for connecting to the device via SWD using a JLink adapter.
 
 #### Windows
 
@@ -238,8 +259,8 @@ Developing / building on Windows can be achieved with Visual Studio Code and MSY
 * Add `C:\msys64\mingw64\bin` to your Windows PATH
 * Clone the repo, update submodules, and open the project in VSCode
 * Install CMake VSCode extension
-* Use CMake pane in VSCode to build the project or use `ninja` in a command line
-* Run `arm-none-eabi-objcopy -O binary build/Release/gpsdo.elf build/Release/gpsdo.bin` in VSCode terminal to convert elf file in bin file
+* Use CMake pane in VSCode to select a preset and build the project, or use the `cmake --preset` commands above in a command line
+* The `.bin` file is generated next to the `.elf` file in `build/<preset>/`
 
 ### USB
 

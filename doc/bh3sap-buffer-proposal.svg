@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" role="img" aria-labelledby="title desc">
+<title id="title">Proposed discrete buffer for the BH3SAP 10 MHz output</title>
+<desc id="desc">OCXO through a 1 kilohm amplitude pot, AC-coupled to a diode-biased complementary emitter follower (2N3904 and 2N3906) on 5 V, output through 43 ohms and 0.01 microfarad to the BNC.</desc>
+<style>.w{fill:none;stroke:#1a1a1a;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.bar{stroke:#1a1a1a;stroke-width:5}.fill{fill:#1a1a1a}.dot{fill:#1a1a1a}.box{fill:none;stroke:#667085;stroke-width:1.5;stroke-dasharray:6 4}.t{font:14px Helvetica,Arial,sans-serif;fill:#1a1a1a}.s{font:12px Helvetica,Arial,sans-serif;fill:#475467}.h{font:bold 18px Helvetica,Arial,sans-serif;fill:#1a1a1a}.n{font:italic 13px Helvetica,Arial,sans-serif;fill:#b42318}.nl{stroke:#b42318;stroke-width:1.2;stroke-dasharray:3 3}</style>
+<rect width="980" height="560" fill="#ffffff"/>
+<text x="30" y="36" text-anchor="start" class="h">Proposed discrete replacement for U5 (not reported as built)</text>
+<rect class="w" x="30" y="150" width="100" height="60"/>
+<text x="80" y="185" text-anchor="middle" class="t">OCXO</text>
+<polyline class="w" points="130,180 220,180 220,200"/>
+<polyline class="w" points="220,200 220,210 228,218.33333333333334 212,235.0 228,251.66666666666666 212,268.3333333333333 228,285.0 212,301.6666666666667 220,310 220,320"/>
+<polyline class="w" points="300,270 240,270"/>
+<polygon class="fill" points="232.0,270.0 242.1,265.7 242.1,274.3"/>
+<text x="160" y="250" text-anchor="middle" class="t">1 kΩ pot</text>
+<text x="160" y="267" text-anchor="middle" class="s">set amplitude</text>
+<polyline class="w" points="220,320 220,330 228,335.8333333333333 212,347.5 228,359.1666666666667 212,370.8333333333333 228,382.5 212,394.1666666666667 220,400 220,410"/>
+<polyline class="w" points="220,410 220,418"/>
+<polyline class="w" points="206,418 234,418"/>
+<polyline class="w" points="211,423 229,423"/>
+<polyline class="w" points="216,428 224,428"/>
+<text x="196" y="370" text-anchor="end" class="t">1 kΩ</text>
+<circle cx="300" cy="270" r="3.5" class="dot"/>
+<polyline class="w" points="300,190 300,350"/>
+<polyline class="w" points="300,190 345.0,190"/>
+<polyline class="w" points="355.0,190 400,190"/>
+<polyline class="w" points="345.0,176 345.0,204"/>
+<polyline class="w" points="355.0,176 355.0,204"/>
+<text x="350" y="166" text-anchor="middle" class="t">0.01 µF</text>
+<polyline class="w" points="300,350 345.0,350"/>
+<polyline class="w" points="355.0,350 400,350"/>
+<polyline class="w" points="345.0,336 345.0,364"/>
+<polyline class="w" points="355.0,336 355.0,364"/>
+<text x="350" y="384" text-anchor="middle" class="t">0.01 µF</text>
+<polyline class="w" points="400,190 440,190"/>
+<polyline class="w" points="400,350 440,350"/>
+<circle cx="440" cy="190" r="3.5" class="dot"/>
+<circle cx="440" cy="350" r="3.5" class="dot"/>
+<polyline class="w" points="440,70 440,80 448,88.33333333333333 432,105.0 448,121.66666666666666 432,138.33333333333334 448,155.0 432,171.66666666666669 440,180 440,190"/>
+<polyline class="w" points="440,70 440,60"/>
+<text x="456" y="125" text-anchor="start" class="t">1 kΩ</text>
+<polyline class="w" points="440,190 440,221.0"/>
+<polyline class="w" points="440,239.0 440,270"/>
+<polygon class="w" points="430,221.0 450,221.0 440,239.0"/>
+<polyline class="w" points="430,239.0 450,239.0"/>
+<polyline class="w" points="440,270 440,301.0"/>
+<polyline class="w" points="440,319.0 440,350"/>
+<polygon class="w" points="430,301.0 450,301.0 440,319.0"/>
+<polyline class="w" points="430,319.0 450,319.0"/>
+<polyline class="w" points="440,350 440,360 448,367.5 432,382.5 448,397.5 432,412.5 448,427.5 432,442.5 440,450 440,460"/>
+<polyline class="w" points="440,460 440,468"/>
+<polyline class="w" points="426,468 454,468"/>
+<polyline class="w" points="431,473 449,473"/>
+<polyline class="w" points="436,478 444,478"/>
+<text x="456" y="410" text-anchor="start" class="t">1 kΩ</text>
+<polyline class="w" points="440,190 520,190"/>
+<polyline class="w" points="440,350 520,350"/>
+<line class="bar" x1="520" y1="166" x2="520" y2="214"/>
+<polyline class="w" points="520,178 554,150"/>
+<polyline class="w" points="520,202 554,230"/>
+<polygon class="fill" points="548.0,225.0 537.5,221.9 542.9,215.3"/>
+<line class="bar" x1="520" y1="326" x2="520" y2="374"/>
+<polyline class="w" points="520,338 554,310"/>
+<polyline class="w" points="520,362 554,390"/>
+<polygon class="fill" points="528.0,333.0 532.8,323.1 538.4,329.5"/>
+<text x="568" y="180" text-anchor="start" class="t">Q1  2N3904</text>
+<text x="568" y="372" text-anchor="start" class="t">Q2  2N3906</text>
+<polyline class="w" points="554,150 554,60"/>
+<polyline class="w" points="554,230 554,270"/>
+<polyline class="w" points="554,310 554,270"/>
+<circle cx="554" cy="270" r="3.5" class="dot"/>
+<polyline class="w" points="554,390 554,450"/>
+<polyline class="w" points="554,450 554,458"/>
+<polyline class="w" points="540,458 568,458"/>
+<polyline class="w" points="545,463 563,463"/>
+<polyline class="w" points="550,468 558,468"/>
+<polyline class="w" points="440,60 760,60"/>
+<circle cx="554" cy="60" r="3.5" class="dot"/>
+<circle cx="700" cy="60" r="3.5" class="dot"/>
+<polyline class="w" points="700,60 700,85.0"/>
+<polyline class="w" points="700,95.0 700,120"/>
+<polyline class="w" points="686,85.0 714,85.0"/>
+<polyline class="w" points="686,95.0 714,95.0"/>
+<polyline class="w" points="700,120 700,128"/>
+<polyline class="w" points="686,128 714,128"/>
+<polyline class="w" points="691,133 709,133"/>
+<polyline class="w" points="696,138 704,138"/>
+<text x="720" y="95" text-anchor="start" class="t">0.1 µF</text>
+<polyline class="w" points="760,60 780,60"/>
+<text x="786" y="65" text-anchor="start" class="t">+5 V</text>
+<polyline class="w" points="554,270 620,270"/>
+<polyline class="w" points="620,270 630,270 635.8333333333334,278 647.5,262 659.1666666666666,278 670.8333333333334,262 682.5,278 694.1666666666666,262 700,270 710,270"/>
+<text x="665" y="252" text-anchor="middle" class="t">43 Ω</text>
+<polyline class="w" points="710,270 740.0,270"/>
+<polyline class="w" points="750.0,270 780,270"/>
+<polyline class="w" points="740.0,256 740.0,284"/>
+<polyline class="w" points="750.0,256 750.0,284"/>
+<text x="745" y="304" text-anchor="middle" class="t">0.01 µF</text>
+<polyline class="w" points="780,270 857,270"/>
+<circle cx="870" cy="270" r="13" class="w"/>
+<circle cx="870" cy="270" r="3" class="dot"/>
+<polyline class="w" points="870,283 870,300"/>
+<polyline class="w" points="870,300 870,308"/>
+<polyline class="w" points="856,308 884,308"/>
+<polyline class="w" points="861,313 879,313"/>
+<polyline class="w" points="866,318 874,318"/>
+<text x="870" y="248" text-anchor="middle" class="t">10 MHz out</text>
+<text x="620" y="400" text-anchor="start" class="n">Complementary emitter follower:</text>
+<text x="620" y="417" text-anchor="start" class="n">the two diodes bias Q1 and Q2 near</text>
+<text x="620" y="434" text-anchor="start" class="n">conduction; the pot sets the level to</text>
+<text x="620" y="451" text-anchor="start" class="n">keep the buffer out of saturation</text>
+<text x="30" y="524" text-anchor="start" class="s">Redrawn from mawyatt's sketch, EEVblog BH3SAP thread reply #562 (transistor types from the same post).</text>
+<text x="30" y="540" text-anchor="start" class="s">A proposal only: no build or measurements reported in the thread.</text>
+</svg>
