@@ -17,8 +17,6 @@ extern volatile bool     allow_adjustment;
 extern volatile uint32_t frequency;
 extern volatile uint32_t num_samples;
 extern volatile uint32_t device_uptime;
-extern volatile uint32_t last_pps_out;
-extern volatile bool     pps_out_up;
 extern volatile int8_t   contrast;
 extern volatile bool     pps_sync_on;
 extern volatile uint32_t pps_sync_delay;

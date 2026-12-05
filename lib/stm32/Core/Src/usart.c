@@ -137,7 +137,8 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     HAL_NVIC_SetPriority(USART2_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(USART2_IRQn);
   /* USER CODE BEGIN USART2_MspInit 1 */
-
+    /* Below the PPS timers; set here so every UART (re)init keeps it */
+    HAL_NVIC_SetPriority(USART2_IRQn, IRQ_PRIORITY_OTHERS, 0);
   /* USER CODE END USART2_MspInit 1 */
   }
   else if(uartHandle->Instance==USART3)
@@ -200,7 +201,8 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     HAL_NVIC_SetPriority(USART3_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(USART3_IRQn);
   /* USER CODE BEGIN USART3_MspInit 1 */
-
+    /* Below the PPS timers; set here so every UART (re)init keeps it */
+    HAL_NVIC_SetPriority(USART3_IRQn, IRQ_PRIORITY_OTHERS, 0);
   /* USER CODE END USART3_MspInit 1 */
   }
 }

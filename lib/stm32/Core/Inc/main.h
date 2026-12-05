@@ -41,7 +41,10 @@ extern "C" {
 
 /* Exported constants --------------------------------------------------------*/
 /* USER CODE BEGIN EC */
-
+/* NVIC pre-emption priorities (NVIC_PRIORITYGROUP_4): the PPS timers TIM1 and TIM2
+   pre-empt the UART, DMA and EXTI interrupts but not each other */
+#define IRQ_PRIORITY_TIMERS 0
+#define IRQ_PRIORITY_OTHERS 1
 /* USER CODE END EC */
 
 /* Exported macro ------------------------------------------------------------*/

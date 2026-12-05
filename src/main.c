@@ -14,6 +14,8 @@
 
 // All times in ms
 #define PPS_PULSE_WIDTH         100
+// TIM2 counts at 70 MHz / 7000 = 10 kHz
+#define TIM2_TICKS_PER_MS       10
 #define GPS_FRAME_WAIT_DELAY    10000
 
 // Values read from EEPROM: anything out of range (including the 0xFF.. "unset" pattern) gets the default
@@ -22,9 +24,43 @@ static uint32_t ee_value_or_default(uint32_t value, uint32_t min, uint32_t max, 
     return (value < min || value > max) ? default_value : value;
 }
 
+static void set_irq_priorities(void)
+{
+    // TIM1 (frequency/PPS capture, overflow every 0.94 ms) and TIM2 (PPS output) pre-empt
+    // everything else. They share one level so that TIM2 can't interrupt TIM1 bookkeeping
+    // (pps_overflows); ties are settled by IRQ number: TIM1_UP, TIM1_CC, then TIM2.
+    // USART priorities are set in HAL_UART_MspInit so that UART re-inits keep them.
+    HAL_NVIC_SetPriority(TIM1_UP_IRQn, IRQ_PRIORITY_TIMERS, 0);
+    HAL_NVIC_SetPriority(TIM1_CC_IRQn, IRQ_PRIORITY_TIMERS, 0);
+    HAL_NVIC_SetPriority(TIM2_IRQn, IRQ_PRIORITY_TIMERS, 0);
+    HAL_NVIC_SetPriority(DMA1_Channel2_IRQn, IRQ_PRIORITY_OTHERS, 0);
+    HAL_NVIC_SetPriority(DMA1_Channel3_IRQn, IRQ_PRIORITY_OTHERS, 0);
+    HAL_NVIC_SetPriority(DMA1_Channel7_IRQn, IRQ_PRIORITY_OTHERS, 0);
+    HAL_NVIC_SetPriority(EXTI9_5_IRQn, IRQ_PRIORITY_OTHERS, 0);
+}
+
+static void pps_output_start(void)
+{
+    // PPS output pulse ends on a TIM2 CH1 compare interrupt (timing mode, no pin) so that
+    // the pulse width doesn't depend on the main loop
+    TIM_OC_InitTypeDef sConfigOC = {0};
+    sConfigOC.OCMode     = TIM_OCMODE_TIMING;
+    sConfigOC.Pulse      = PPS_PULSE_WIDTH * TIM2_TICKS_PER_MS;
+    sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
+    sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+    if (HAL_TIM_OC_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_1) != HAL_OK) {
+        Error_Handler();
+    }
+    HAL_TIM_Base_Start_IT(&htim2);
+    if (HAL_TIM_OC_Start_IT(&htim2, TIM_CHANNEL_1) != HAL_OK) {
+        Error_Handler();
+    }
+}
+
 void gpsdo(void)
 {
-    HAL_TIM_Base_Start_IT(&htim2);
+    set_irq_priorities();
+    pps_output_start();
 
     EE_Init(&ee_storage, sizeof(ee_storage_t));
     EE_Read();
@@ -166,11 +202,6 @@ void gpsdo(void)
 
     while (1) {
         uint32_t now = HAL_GetTick();
-        if(pps_out_up && now-last_pps_out >= PPS_PULSE_WIDTH)
-        {
-            HAL_GPIO_WritePin(PPS_OUTPUT_GPIO_Port, PPS_OUTPUT_Pin, 0);
-            pps_out_up = false;
-        }
         if (!vco_adjust_allowed && (now >= (warmup_time_seconds*1000)))
         {   // Start adjusting the VCO after some time
             frequency_allow_adjustment(true);

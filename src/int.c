@@ -21,8 +21,6 @@ volatile bool     pps_sync_on      = false;
 volatile uint32_t pps_sync_delay   = DEFAULT_PPS_SYNC_DELAY;
 volatile uint32_t pps_sync_threshold = DEFAULT_PPS_SYNC_THRESHOLD;
 volatile uint32_t last_pps         = 0;
-volatile uint32_t last_pps_out     = 0;
-volatile bool     pps_out_up       = false;
 volatile bool     pps_led_toogle   = false;
 volatile bool     blink_toggle     = false;
 volatile int32_t  ppb_frequency    = 0;
@@ -75,8 +73,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
         // still be counted into pps_overflows when TIM1 is serviced: start at -1 so it
         // cancels out. A large count means the wrap came after the snapshot and counts.
         pps_overflows = (tim1_overflow_pending && tim1_count < 0x8000) ? (uint32_t)-1 : 0;
-        last_pps_out = HAL_GetTick();
-        pps_out_up = true;
         // PPS LED1 blink
         HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, pps_led_toogle);
         pps_led_toogle = !pps_led_toogle;
@@ -94,6 +90,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
                 HAL_GPIO_WritePin(GPS_LOCK_OUTPUT_GPIO_Port, GPS_LOCK_OUTPUT_Pin, 1);
             }
         }
+    }
+}
+
+// TIM2 CH1 compare (no pin) fires PPS_PULSE_WIDTH after the TIM2 update
+void HAL_TIM_OC_DelayElapsedCallback(TIM_HandleTypeDef* htim)
+{
+    if (htim == &htim2 && htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1) {
+        // End of PPS output pulse
+        HAL_GPIO_WritePin(PPS_OUTPUT_GPIO_Port, PPS_OUTPUT_Pin, 0);
     }
 }
 
