@@ -218,15 +218,22 @@ void eric_h_correction_algo(bool overshootSuppression, int32_t current_error)
 // This gets run each time PPS goes high
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
 {
-    if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1) {
+    if (htim == &htim1 && htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1) {
 
         capture = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
+
+        // HAL handles CC1 before the update event. A pending TIM1 wrap with a small
+        // captured value happened before the capture, so it belongs to this period.
+        // The flag is left set: if the update bit is already in HAL's cached itflag it is
+        // counted later in this same handler call, otherwise the TIM1_UP vector runs next
+        // (it wins ties against TIM2). Either way timer_overflows goes from -1 back to 0.
+        uint32_t early_overflow = (__HAL_TIM_GET_FLAG(htim, TIM_FLAG_UPDATE) != RESET && capture < 0x8000) ? 1 : 0;
 
         uint32_t current_tick = HAL_GetTick();
         // Ignore first capture and do a sanity check on elapsed time since previous PPS
         if (!first && current_tick - last_pps < 1300) {
             // See if we need to resync MCU PPS Out
-            pps_error = (capture - pps_capture + /*(TIM1->ARR + 1)*/ 65536 * pps_overflows) - TARGET_FREQ /*HAL_RCC_GetHCLKFreq()*/;
+            pps_error = (capture - pps_capture + /*(TIM1->ARR + 1)*/ 65536 * (pps_overflows + early_overflow)) - TARGET_FREQ /*HAL_RCC_GetHCLKFreq()*/;
             if(pps_sync_on && (sync_pps_out ||(abs(pps_error) >= pps_sync_threshold)))
             {
                 pps_shift_count++;
@@ -244,7 +251,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
             }
 
             // Frequency detection for VCO adjustment
-            frequency = capture - previous_capture + /*(TIM1->ARR + 1)*/ 65536 * timer_overflows;
+            frequency = capture - previous_capture + /*(TIM1->ARR + 1)*/ 65536 * (timer_overflows + early_overflow);
 
             int32_t current_error = frequency_get_error();
 
@@ -289,7 +296,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
         }
 
         previous_capture = capture;
-        timer_overflows  = 0;
+        timer_overflows  = 0 - early_overflow;
         first            = 0;
 
         // Update last PPS time
