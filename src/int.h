@@ -4,6 +4,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+// PPS output sync settings (threshold in TIM1 ticks, delay in seconds)
+#define DEFAULT_PPS_SYNC_DELAY      10
+#define MIN_PPS_SYNC_DELAY          1
+#define MAX_PPS_SYNC_DELAY          3600
+#define DEFAULT_PPS_SYNC_THRESHOLD  30000
+#define MIN_PPS_SYNC_THRESHOLD      100
+#define MAX_PPS_SYNC_THRESHOLD      1000000
+#define PPS_SYNC_THRESHOLD_STEP     100
+
 extern volatile bool     allow_adjustment;
 extern volatile uint32_t frequency;
 extern volatile uint32_t num_samples;

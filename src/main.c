@@ -16,6 +16,12 @@
 #define PPS_PULSE_WIDTH         100
 #define GPS_FRAME_WAIT_DELAY    10000
 
+// Values read from EEPROM: anything out of range (including the 0xFF.. "unset" pattern) gets the default
+static uint32_t ee_value_or_default(uint32_t value, uint32_t min, uint32_t max, uint32_t default_value)
+{
+    return (value < min || value > max) ? default_value : value;
+}
+
 void gpsdo(void)
 {
     HAL_TIM_Base_Start_IT(&htim2);
@@ -47,7 +53,7 @@ void gpsdo(void)
         startingPwm = ee_storage.pwm;
     }
     TIM1->CCR2 = startingPwm;
-    if (ee_storage.contrast == 0xff) {
+    if (ee_storage.contrast > 100) {
         ee_storage.contrast = 80;
     }
     contrast = ee_storage.contrast;
@@ -56,13 +62,9 @@ void gpsdo(void)
         ee_storage.pps_sync_on = true;
     }
     pps_sync_on = ee_storage.pps_sync_on;
-    if (ee_storage.pps_sync_delay == 0xffffffff) {
-        ee_storage.pps_sync_delay = 10;
-    }
+    ee_storage.pps_sync_delay = ee_value_or_default(ee_storage.pps_sync_delay, MIN_PPS_SYNC_DELAY, MAX_PPS_SYNC_DELAY, DEFAULT_PPS_SYNC_DELAY);
     pps_sync_delay = ee_storage.pps_sync_delay;
-    if (ee_storage.pps_sync_threshold == 0xffffffff) {
-        ee_storage.pps_sync_threshold = 30000;
-    }
+    ee_storage.pps_sync_threshold = ee_value_or_default(ee_storage.pps_sync_threshold, MIN_PPS_SYNC_THRESHOLD, MAX_PPS_SYNC_THRESHOLD, DEFAULT_PPS_SYNC_THRESHOLD);
     pps_sync_threshold = ee_storage.pps_sync_threshold;
     if (ee_storage.pps_ppm_auto_sync == 0xff) {
         ee_storage.pps_ppm_auto_sync = true;
@@ -81,11 +83,13 @@ void gpsdo(void)
         ee_storage.trend_auto_h = true;
     }
     trend_auto_h = ee_storage.trend_auto_h;
-    if (ee_storage.trend_v_scale == 0xffffffff) {
-        ee_storage.trend_v_scale = 70;
+    if (ee_storage.trend_v_scale == 0xffffffff || ee_storage.trend_v_scale < TREND_MIN_V_SCALE) {
+        ee_storage.trend_v_scale = TREND_MIN_V_SCALE;
     }
     trend_v_scale = ee_storage.trend_v_scale;
-    if (ee_storage.trend_h_scale == 0xffffffff) {
+    // Horizontal scale must be a power of 2 between 1 and TREND_MAX_H_SCALE
+    ee_storage.trend_h_scale = ee_value_or_default(ee_storage.trend_h_scale, 1, TREND_MAX_H_SCALE, 1);
+    if ((ee_storage.trend_h_scale & (ee_storage.trend_h_scale - 1)) != 0) {
         ee_storage.trend_h_scale = 1;
     }
     trend_h_scale = ee_storage.trend_h_scale;
@@ -98,9 +102,8 @@ void gpsdo(void)
     if (ee_storage.gps_baudrate == 0xffffffff) {
         ee_storage.gps_baudrate = GPS_DEFAULT_BAUDRATE;
     }
-    if (ee_storage.gps_time_offset == 0xffffffff) {
-        ee_storage.gps_time_offset = -MIN_TIME_OFFSET;
-    }
+    // Stored with a -MIN_TIME_OFFSET bias
+    ee_storage.gps_time_offset = ee_value_or_default(ee_storage.gps_time_offset, 0, MAX_TIME_OFFSET - MIN_TIME_OFFSET, -MIN_TIME_OFFSET);
     gps_time_offset = ee_storage.gps_time_offset+MIN_TIME_OFFSET;
     if (ee_storage.gps_date_format == 0xff) {
         ee_storage.gps_date_format = DATE_FORMAT_UTC;
@@ -111,9 +114,7 @@ void gpsdo(void)
     }
     gps_model = ee_storage.gps_model;
     // PPB lock threshold (*100)
-    if (ee_storage.ppb_lock_threshold == 0xffffffff) {
-        ee_storage.ppb_lock_threshold = DEFAULT_PPB_LOCK_THRESHOLD;
-    }
+    ee_storage.ppb_lock_threshold = ee_value_or_default(ee_storage.ppb_lock_threshold, 0, MAX_PPB_LOCK_THRESHOLD, DEFAULT_PPB_LOCK_THRESHOLD);
     ppb_lock_threshold = ee_storage.ppb_lock_threshold;
     // Correction algorithm
     if (ee_storage.correction_algorithm == 0xff) {
@@ -124,11 +125,11 @@ void gpsdo(void)
     if (ee_storage.correction_factor == 0xffffffff) {
         ee_storage.correction_factor = get_default_correction_factor(correction_algorithm);
     }
+    // An increment of 0 only clamps the value to the bounds of the active algorithm
+    ee_storage.correction_factor = increment_correction_factor_value(correction_algorithm, ee_storage.correction_factor, 0);
     correction_factor = ee_storage.correction_factor;
     // Warmup time
-    if (ee_storage.warmup_time_seconds == 0xffffffff) {
-        ee_storage.warmup_time_seconds = get_default_warmup_time(ocxo_model);
-    }
+    ee_storage.warmup_time_seconds = ee_value_or_default(ee_storage.warmup_time_seconds, 0, 1000, get_default_warmup_time(ocxo_model));
     warmup_time_seconds = ee_storage.warmup_time_seconds;
     // PC communication port baud rate
     if (ee_storage.comm_baudrate == 0xffffffff) {

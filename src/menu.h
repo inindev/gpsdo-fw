@@ -19,6 +19,11 @@
 #define MIN_TIME_OFFSET     -14
 #define MAX_TIME_OFFSET     14
 
+// Max horizontal trend scale (power of 2)
+#define TREND_MAX_H_SCALE   64
+// Min vertical trend scale (0.1 ppb = 1px)
+#define TREND_MIN_V_SCALE   70
+
 // Default PPB lock threshold (*100)
 #define DEFAULT_PPB_LOCK_THRESHOLD  50
 #define MAX_PPB_LOCK_THRESHOLD      1000

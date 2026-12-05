@@ -15,8 +15,16 @@ const mimeTypes = {
 };
 
 const server = http.createServer((request, response) => {
-  const url = new URL(request.url, `http://${request.headers.host}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try {
+    const url = new URL(request.url, `http://${request.headers.host}`);
+    pathname = decodeURIComponent(url.pathname);
+  } catch (error) {
+    // Malformed URL (e.g. invalid percent-encoding)
+    response.writeHead(400);
+    response.end("Bad request");
+    return;
+  }
   const requestedPath = pathname === "/" ? "/index.html" : pathname;
   const filePath = path.normalize(path.join(root, requestedPath));
   const relativePath = path.relative(root, filePath);

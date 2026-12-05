@@ -652,18 +652,18 @@ static bool gps_is_valid(const char* line)
 
 static void gps_process(char* line)
 {
+    // Store last received frame for debug purpose (before gps_parse() splits the line)
+    if(strlen(line)>(sizeof(gps_last_frame)+3))
+    {
+        strncpy(gps_last_frame,line+3,sizeof(gps_last_frame)-1);
+        gps_last_frame_changed = true;
+    }
+
     // Validate and parse the frame
     if (gps_is_valid(line)) {
         gps_parse(line);
     } else {
         ++gps_invalid_frames;
-    }
-
-    // Store last received frame for debug purpose
-    if(strlen(line)>(sizeof(gps_last_frame)+3))
-    {
-        strncpy(gps_last_frame,line+3,sizeof(gps_last_frame)-1);
-        gps_last_frame_changed = true;
     }
 
     // Get reception time
@@ -773,8 +773,8 @@ void gps_read()
             continue;
         }
         if (gps_line_len >= MAX_GPS_LINE) {
+            // Drop the over-long line but keep forwarding the data
             gps_line_len = 0;
-            return;
         }
     }
 

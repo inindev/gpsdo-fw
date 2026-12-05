@@ -105,7 +105,6 @@ static bool         auto_save_pwm_done  = false;
 static bool         auto_sync_pps_done  = false;
 
 #define TREND_SCREEN_SIZE   40
-#define TREND_MAX_H_SCALE   64
 #define TREND_MAX_SIZE      (159*TREND_MAX_H_SCALE + TREND_SCREEN_SIZE) // Max trend duration: 2:50:16
 #define TREND_MAX_SHIFT     (TREND_MAX_SIZE - TREND_SCREEN_SIZE)
 static trend8_t     ppb_trend_values[TREND_MAX_SIZE];
@@ -345,9 +344,9 @@ static void add_trend_value(uint32_t value)
 static uint32_t menu_round_v_scale(uint32_t scale)
 {
     uint32_t rounded_scale;
-    if(scale < 70)
+    if(scale < TREND_MIN_V_SCALE)
     {   // 70 is the lower possible scale (0.1 ppb = 1px)
-        rounded_scale = 70;
+        rounded_scale = TREND_MIN_V_SCALE;
     }
     else if(scale > 2000)
     {   // For large values round scale to 10 ppb
@@ -446,6 +445,43 @@ static void menu_format_ppb_compact(int32_t ppb_signed, char* buffer, size_t buf
     } else {
         snprintf(buffer, bufferSize, "%ld.%02ld", ppb / 100, ppb % 100);
     }
+}
+
+// Display width of a value on the second LCD line
+#define LCD_VALUE_WIDTH     8
+
+// Format a decimal value with sign, integer part and zero-padded decimals, using as
+// many decimals as fit in LCD_VALUE_WIDTH characters (at most max_decimals)
+static void menu_format_decimal(double value, int max_decimals, char* buffer, size_t bufferSize)
+{
+    double abs_value = fabs(value);
+    long int_part = (long)abs_value;
+    int int_len = snprintf(NULL, 0, "%s%ld", value < 0 ? "-" : "", int_part);
+    int decimals = LCD_VALUE_WIDTH - int_len - 1;
+    if (decimals > max_decimals) {
+        decimals = max_decimals;
+    }
+    if (decimals < 1) {
+        // No room for decimals
+        snprintf(buffer, bufferSize, "%s%ld", value <= -0.5 ? "-" : "", lround(abs_value));
+        return;
+    }
+    long scale = 1;
+    for (int i = 0; i < decimals; i++) {
+        scale *= 10;
+    }
+    long scaled = lround(abs_value * scale);
+    int len = snprintf(buffer, bufferSize, "%s%ld.", scaled != 0 && value < 0 ? "-" : "", scaled / scale);
+    if (len < 0 || (size_t)(len + decimals) >= bufferSize) {
+        return;
+    }
+    // Zero-padded decimals
+    long frac = scaled % scale;
+    for (int i = decimals - 1; i >= 0; i--) {
+        buffer[len + i] = '0' + (frac % 10);
+        frac /= 10;
+    }
+    buffer[len + decimals] = '\0';
 }
 
 #define PPB_STRING_SIZE     5
@@ -576,8 +612,7 @@ static void menu_draw()
                 case SCREEN_PPB_INST:
                     {
                     LCD_Puts(1, 0, "Inst:");
-                    int32_t ppb_inst = frequency_get_inst_ppb();
-                    snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%ld.%02d", ppb_inst / 100, abs(ppb_inst) % 100);
+                    menu_format_ppb(frequency_get_inst_ppb(), screen_buffer, SCREEN_BUFFER_SIZE);
                     LCD_Puts(0, 1, screen_buffer);
                     }
                     break;
@@ -725,17 +760,7 @@ static void menu_draw()
                     {
                     snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "Lat.D:");
                     LCD_Puts(1, 0, screen_buffer);
-                    // TODO: rework; wrong format
-                    const char *fmt = "%d.%d";
-                    double gps_latitude_double_abs = gps_latitude_double;
-                    if (gps_latitude_double < 0.0)
-                    {
-                        gps_latitude_double_abs *= -1.0;
-                        fmt = "-%d.%d";
-                    }
-                    double coord_int = floor(gps_latitude_double_abs);
-                    double coord_frac = (gps_latitude_double_abs - coord_int)*1000000;
-                    snprintf(screen_buffer, SCREEN_BUFFER_SIZE, fmt, ((int)coord_int), ((int)coord_frac));
+                    menu_format_decimal(gps_latitude_double, 6, screen_buffer, SCREEN_BUFFER_SIZE);
                     LCD_Puts(0, 1, screen_buffer);
                     }
                 break;
@@ -743,17 +768,7 @@ static void menu_draw()
                     {
                     snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "Long.D:");
                     LCD_Puts(1, 0, screen_buffer);
-                    // TODO: rework; wrong format
-                    const char *fmt = "%d.%d";
-                    double gps_longitude_double_abs = gps_longitude_double;
-                    if (gps_longitude_double < 0.0)
-                    {
-                        gps_longitude_double_abs *= -1.0;
-                        fmt = "-%d.%d";
-                    }
-                    double coord_int = floor(gps_longitude_double_abs);
-                    double coord_frac = (gps_longitude_double_abs - coord_int)*1000000;
-                    snprintf(screen_buffer, SCREEN_BUFFER_SIZE, fmt, ((int)coord_int), ((int)coord_frac));
+                    menu_format_decimal(gps_longitude_double, 6, screen_buffer, SCREEN_BUFFER_SIZE);
                     LCD_Puts(0, 1, screen_buffer);
                     }
                     break;
@@ -764,21 +779,15 @@ static void menu_draw()
                     break;
                 case SCREEN_GPS_ALTITUDE:
                     {
-                        // TODO: rework; wrong format
-                        double alt_int = floor(gps_msl_altitude);
-                        double alt_frac = (gps_msl_altitude - alt_int)*10;
                         LCD_Puts(1, 0, "Alt.:");
-                        snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%d.%d", ((int)alt_int), ((int)alt_frac));
+                        menu_format_decimal(gps_msl_altitude, 1, screen_buffer, SCREEN_BUFFER_SIZE);
                         LCD_Puts(0, 1, screen_buffer);
                     }
                     break;
                 case SCREEN_GPS_GEOID:
                     {
-                        // TODO: rework; wrong format
-                        double geoid_int = floor(gps_geoid_separation);
-                        double geoid_frac = (gps_geoid_separation - geoid_int)*10;
                         LCD_Puts(1, 0, "Geoid:");
-                        snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%d.%d", ((int)geoid_int), ((int)geoid_frac));
+                        menu_format_decimal(gps_geoid_separation, 1, screen_buffer, SCREEN_BUFFER_SIZE);
                         LCD_Puts(0, 1, screen_buffer);
                     }
                     break;
@@ -895,10 +904,12 @@ static void menu_draw()
                     LCD_Puts(0, 1, screen_buffer);
                     break;
                 case SCREEN_PPS_SHIFT_MS:
+                    {
                     LCD_Puts(1, 0, "Sft ms:");
-                    // TODO: fix wrong format
-                    snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%ld.%04d", pps_millis / 10000, abs(pps_millis) % 10000);
+                    int32_t millis = pps_millis;
+                    snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%s%ld.%04ld", millis < 0 ? "-" : "", labs(millis) / 10000, labs(millis) % 10000);
                     LCD_Puts(0, 1, screen_buffer);
+                    }
                     break;
                 case SCREEN_PPS_SYNC_COUNT:
                     LCD_Puts(1, 0, "SynCnt:");
@@ -1316,16 +1327,36 @@ void menu_run()
                     menu_force_redraw();
                     break;
                 case SCREEN_PPS_SYNC_DELAY:
-                    // Update delay
-                    pps_sync_delay += encoder_increment;
+                    {   // Update delay
+                    int32_t new_delay = (int32_t)pps_sync_delay + encoder_increment;
+                    if(new_delay < MIN_PPS_SYNC_DELAY)
+                    {
+                        new_delay = MIN_PPS_SYNC_DELAY;
+                    }
+                    else if(new_delay > MAX_PPS_SYNC_DELAY)
+                    {
+                        new_delay = MAX_PPS_SYNC_DELAY;
+                    }
+                    pps_sync_delay = new_delay;
                     LCD_Clear();
                     menu_force_redraw();
+                    }
                     break;
                 case SCREEN_PPS_SYNC_THRESHOLD:
-                    // Update threshold
-                    pps_sync_threshold += encoder_increment;
+                    {   // Update threshold
+                    int32_t new_threshold = (int32_t)pps_sync_threshold + (PPS_SYNC_THRESHOLD_STEP*encoder_increment);
+                    if(new_threshold < MIN_PPS_SYNC_THRESHOLD)
+                    {
+                        new_threshold = MIN_PPS_SYNC_THRESHOLD;
+                    }
+                    else if(new_threshold > MAX_PPS_SYNC_THRESHOLD)
+                    {
+                        new_threshold = MAX_PPS_SYNC_THRESHOLD;
+                    }
+                    pps_sync_threshold = new_threshold;
                     LCD_Clear();
                     menu_force_redraw();
+                    }
                     break;
                 case SCREEN_PPS_FORCE_SYNC:
                     // PPB view => change ppb menu
@@ -1580,13 +1611,17 @@ void menu_run()
             {
                 case SCREEN_GPS_BAUDRATE:
                     if(ee_storage.gps_baudrate != gps_baudrate)
-                    {   // Save changes
-                        ee_storage.gps_baudrate = gps_baudrate;
-                        on_config_changed();
-                        // Reconfigure GPS module
+                    {   // Reconfigure GPS module
                         if(gps_change_module_baudrate(gps_baudrate)>=0)
-                        {   // Reconfigure UART
+                        {   // Reconfigure UART and save changes
                             gps_reconfigure_gps_uart(gps_baudrate);
+                            ee_storage.gps_baudrate = gps_baudrate;
+                            on_config_changed();
+                        }
+                        else
+                        {   // Module can't use this baudrate: keep the current one
+                            gps_baudrate = ee_storage.gps_baudrate;
+                            gps_baudrate_enum = menu_get_baudrate_enum(gps_baudrate);
                         }
                     }
                     break;
