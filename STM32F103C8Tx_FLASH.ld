@@ -80,6 +80,13 @@ SECTIONS
   /* The program code and other data goes into FLASH */
   .text :
   {
+    /* Firmware update copy routine: copied to RAM before it runs, so it needs its bounds */
+    . = ALIGN(4);
+    _sfwu_installer = .;
+    KEEP(*(.fwu_installer))
+    . = ALIGN(4);
+    _efwu_installer = .;
+
     . = ALIGN(4);
     *(.text)           /* .text sections (code) */
     *(.text*)          /* .text* sections (code) */

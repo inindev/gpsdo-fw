@@ -2,6 +2,7 @@
 #include "LCD.h"
 #include "eeprom.h"
 #include "frequency.h"
+#include "fwupdate.h"
 #include "gps.h"
 #include "menu.h"
 #include "int.h"
@@ -214,6 +215,8 @@ void gpsdo(void)
         }
         
         gps_read();
-        menu_run();
+        if (!fwu_run()) {   // a firmware update has the screen while it runs
+            menu_run();
+        }
     }
 }

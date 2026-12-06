@@ -39,6 +39,12 @@ extern uint32_t gps_fifo_overflow_comm;
 
 extern volatile bool gps_comm_send_pgdox;
 
+// Buffers of the forwarding between the PC port and the GPS module. Nothing is forwarded
+// during a firmware update, so the updater reuses them (RAM is nearly full).
+#define GPS_FORWARD_BUFFER_SIZE 1024
+extern uint8_t gps_send_buf[GPS_FORWARD_BUFFER_SIZE];   // to the PC (huart2), 4-byte aligned
+extern uint8_t comm_send_buf[GPS_FORWARD_BUFFER_SIZE];  // to the GPS module (huart3)
+
 void gps_start_it();
 void gps_read();
 

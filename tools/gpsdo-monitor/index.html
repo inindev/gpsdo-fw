@@ -12,6 +12,7 @@
   <script src="app.js" defer></script>
   <script src="terminal.js" defer></script>
   <script src="gnss.js" defer></script>
+  <script src="firmware.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -36,6 +37,7 @@
       <button class="tab-button active" type="button" data-tab-target="monitorTab">Monitor</button>
       <button class="tab-button" type="button" data-tab-target="gnssTab">GNSS</button>
       <button class="tab-button" type="button" data-tab-target="terminalTab">Terminal</button>
+      <button class="tab-button" type="button" data-tab-target="firmwareTab">Firmware</button>
     </nav>
 
     <section id="monitorTab" class="tab-panel active">
@@ -334,6 +336,48 @@
           <span class="muted">RX and TX are shown with timestamps</span>
         </div>
         <pre id="terminalSerialLog"></pre>
+      </section>
+    </section>
+
+    <section id="firmwareTab" class="tab-panel">
+      <section class="connection-panel">
+        <div>
+          <h2>Firmware update</h2>
+          <div class="subtitle">Install a new firmware through the PC Communication Port</div>
+        </div>
+      </section>
+
+      <section class="command-panel">
+        <div class="form-grid">
+          <label class="field wide">
+            <span>Firmware image (gpsdo-x.y.z-variant.bin)</span>
+            <input id="firmwareFileInput" type="file" accept=".bin">
+          </label>
+        </div>
+        <p id="firmwareFileInfo" class="muted">No file chosen</p>
+
+        <div class="send-row">
+          <div class="button-row">
+            <button id="firmwareStartBtn" class="primary" type="button" disabled>Install firmware</button>
+            <button id="firmwareCancelBtn" type="button" disabled>Cancel</button>
+          </div>
+          <progress id="firmwareProgress" max="100" value="0"></progress>
+          <strong id="firmwareStatus" class="result neutral">Idle</strong>
+        </div>
+
+        <p class="muted firmware-note">
+          This tab appears when the connected GPSDO can be updated over the serial port. Settings
+          are kept. GPS data and $PGDOx frames stop during
+          the transfer. Keep the GPSDO powered until it restarts: if power is lost while it installs
+          (a few seconds), it has to be programmed again with pyocd.
+        </p>
+      </section>
+
+      <section class="log-panel firmware-log-panel">
+        <div class="section-heading">
+          <h2>Update log</h2>
+        </div>
+        <pre id="firmwareLog"></pre>
       </section>
     </section>
   </main>

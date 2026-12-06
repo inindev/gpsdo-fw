@@ -6,6 +6,7 @@
 #include "usart.h"
 #include "eeprom.h"
 #include "frequency.h"
+#include "fwupdate.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -751,8 +752,10 @@ static void gps_run_pgdos(uint8_t* buf, size_t* buf_offset, size_t buf_size)
 
 #define SEND_BUFFER_SIZE FIFO_BUFFER_SIZE
 static uint8_t send_buf[SEND_BUFFER_SIZE];
-static uint8_t gps_send_buf[SEND_BUFFER_SIZE];
-static uint8_t comm_send_buf[SEND_BUFFER_SIZE];
+// Aligned: the firmware updater runs its copy routine from this buffer
+__attribute__((aligned(4))) uint8_t gps_send_buf[GPS_FORWARD_BUFFER_SIZE];
+uint8_t comm_send_buf[GPS_FORWARD_BUFFER_SIZE];
+_Static_assert(SEND_BUFFER_SIZE == GPS_FORWARD_BUFFER_SIZE, "forwarding buffer sizes differ");
 
 void gps_read()
 {
@@ -783,7 +786,8 @@ void gps_read()
         gps_run_pgdos(send_buf, &send_size, SEND_BUFFER_SIZE);
     }
 
-    if (send_size) {
+    // During a firmware update the PC port only carries the update
+    if (send_size && !fwu_active()) {
         while (huart2.gState != HAL_UART_STATE_READY)
             ;
         memcpy(gps_send_buf, send_buf, send_size);
@@ -792,10 +796,14 @@ void gps_read()
 
     send_size = 0;
     while (send_size < SEND_BUFFER_SIZE && fifo_read(&fifo_buffer_comm, &c)) {
+        if (fwu_comm_rx(c)) {
+            continue;   // taken by the firmware updater
+        }
         send_buf[send_size++] = c;
     }
 
-    if (send_size) {
+    // An update may have started in the loop above: comm_send_buf is its frame buffer then
+    if (send_size && !fwu_active()) {
         while (huart3.gState != HAL_UART_STATE_READY)
             ;
         memcpy(comm_send_buf, send_buf, send_size);

@@ -436,7 +436,8 @@ select {
 
 #terminalCommandInput,
 #terminalPreviewText,
-#terminalSerialLog {
+#terminalSerialLog,
+#firmwareLog {
   font-family: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
 }
 
@@ -456,6 +457,35 @@ select {
 #terminalSerialLog {
   min-height: 440px;
   max-height: 580px;
+  margin: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0f172a;
+  color: #d8e9ff;
+  padding: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+#firmwareProgress {
+  flex: 1;
+  min-width: 120px;
+  height: 14px;
+}
+
+.firmware-note {
+  margin: 14px 0 0;
+  line-height: 1.45;
+}
+
+.firmware-log-panel {
+  margin-top: 14px;
+}
+
+#firmwareLog {
+  min-height: 180px;
+  max-height: 360px;
   margin: 0;
   overflow: auto;
   border: 1px solid var(--line);

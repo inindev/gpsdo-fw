@@ -565,10 +565,15 @@ function scheduleRender() {
   }, RENDER_INTERVAL_MS);
 }
 
+function setConnectionStatus(connected, label) {
+  window.terminalSetConnectionStatus?.(connected, label);
+  window.firmwareSetConnectionStatus?.(connected, label);
+}
+
 async function connectSerial() {
   if (!("serial" in navigator)) {
     setInputStatus("Web Serial unavailable");
-    window.terminalSetConnectionStatus?.(false, "Web Serial unavailable");
+    setConnectionStatus(false, "Web Serial unavailable");
     return;
   }
 
@@ -582,11 +587,11 @@ async function connectSerial() {
     elements.connectBtn.disabled = true;
     elements.disconnectBtn.disabled = false;
     setInputStatus(`Connected @ ${baudRate}`);
-    window.terminalSetConnectionStatus?.(true, `Connected @ ${baudRate}`);
+    setConnectionStatus(true, `Connected @ ${baudRate}`);
     readSerialLoop();
   } catch (error) {
     setInputStatus(error.name === "NotFoundError" ? "Serial not selected" : "Serial error");
-    window.terminalSetConnectionStatus?.(false, "Not connected");
+    setConnectionStatus(false, "Not connected");
   }
 }
 
@@ -602,12 +607,13 @@ async function readSerialLoop() {
 
       const text = decoder.decode(result.value, { stream: true });
       window.terminalReceiveText?.(text);
+      window.firmwareReceiveText?.(text);
       feedText(text, false);
     }
   } catch (error) {
     if (state.serialActive) {
       setInputStatus("Serial read error");
-      window.terminalSetConnectionStatus?.(false, "Read error");
+      setConnectionStatus(false, "Read error");
     }
   } finally {
     await closeSerial();
@@ -654,7 +660,7 @@ async function closeSerial() {
   if (elements.inputStatus.textContent.startsWith("Connected")) {
     setInputStatus("Serial disconnected");
   }
-  window.terminalSetConnectionStatus?.(false, "Disconnected");
+  setConnectionStatus(false, "Disconnected");
 }
 
 window.gpsdoSerialIsConnected = function gpsdoSerialIsConnected() {
@@ -668,6 +674,14 @@ window.gpsdoSerialWrite = async function gpsdoSerialWrite(text) {
 
   const encoder = new TextEncoder();
   await state.serialWriter.write(encoder.encode(text));
+};
+
+window.gpsdoSerialWriteBytes = async function gpsdoSerialWriteBytes(bytes) {
+  if (!window.gpsdoSerialIsConnected()) {
+    throw new Error("Serial port is not connected");
+  }
+
+  await state.serialWriter.write(bytes);
 };
 
 elements.connectBtn.addEventListener("click", connectSerial);

@@ -194,6 +194,20 @@ To program a `.bin` file instead, add `--base-address 0x08000000`. Use the same 
 
 A chip erase also erases the stored settings. After the first boot, set the `OCXO model` again in the `PPB` menu.
 
+#### Updating over the serial port
+
+Once a firmware with this feature is installed, later versions can be installed from the [GPSDO Monitor](#gpsdo-monitor) page through the PC Communication Port (`A2`/`A3`), without opening the case:
+
+1. Connect the page to the device, open the `Firmware` tab and choose the new `gpsdo-x.y.z-<variant>.bin` file.
+2. Click `Install firmware`. The transfer takes about 10 seconds at 115200 baud; GPS data and `$PGDOx` frames stop meanwhile and the screen shows the progress.
+3. When the image is complete and its CRC matches, the GPSDO copies it over the running firmware and restarts. Settings are kept.
+
+This needs a unit whose flash reports at least 128 KB (`MCU 128K` or more on the `Version` screen): the new image is received into the upper half of the flash before it is installed. When the page connects it asks the GPSDO, and it shows the `Firmware` tab only when the answer says an update is possible. On units reporting 64 KB, or running a firmware without this feature, the tab stays hidden; use a probe for them.
+
+Keep the GPSDO powered until it restarts. Until the final copy starts, a failed or cancelled transfer changes nothing. If power is lost during the copy itself (a few seconds), no firmware is left to start and the unit has to be programmed with a probe as described above.
+
+The protocol is described at the top of [src/fwupdate.c](./src/fwupdate.c).
+
 ### Troubleshooting
 
 #### No time on the display
@@ -324,7 +338,7 @@ The draft's notes explain which file to use. Download and test the files from th
 
 ### GPSDO Monitor
 
-GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, and a serial terminal. It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-passthrough)) through a 3.3v usb-to-serial adapter.
+GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, a serial terminal, and a firmware updater (see [Updating over the serial port](#updating-over-the-serial-port)). It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-passthrough)) through a 3.3v usb-to-serial adapter.
 
 **`gpsdo-monitor-x.y.z.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
 
