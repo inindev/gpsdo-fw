@@ -93,7 +93,7 @@ Here is the menu tree :
   - `Force Sync`: press to force the MCU Controlled PPS output to be synched with the GPS PPS output
   - `Exit`: press to exit the PPS sub-menu
 - `Save Settings`: press the encoder twice to store the current settings permanently in flash memory. This menu item is available only in the `NoAutoSave` firmware variant.
-- `Version Screen` : shows the current firmware version
+- `Version Screen` : shows the firmware version (for example `v1.0.0`) and variant (`AutoSave` or `NoAutoSv`); press the encoder to show the MCU flash size and ID
 
 #### Main screen
 ![Main Screen](./doc/main-screen.jpg)
@@ -292,11 +292,11 @@ The displayed PPB error is a long running average. It counts the number of clock
 Clone the repo, update submodules and do the cmake (Or just download a release). You should not need any other dependencies than arm-none-eabi-gcc and Ninja. Use one of the CMake presets, which select the build type and the firmware variant, for example:
 
 ```sh
-cmake --preset MinSizeRel-AutoSave
+cmake --preset MinSizeRel-AutoSave -DGPSDO_VERSION=1.0.0
 cmake --build --preset MinSizeRel-AutoSave
 ```
 
-This produces `build/MinSizeRel-AutoSave/gpsdo-MinSizeRel.bin`. Without a preset, `EEPROM_AUTO_SAVE` must be given on the command line (`-DEEPROM_AUTO_SAVE=1` for `AutoSave`, `0` for `NoAutoSave`). The bluepill can be flashed in multiple ways, check the documentation for it for information. Included is a openocd configuration for connecting to the device via SWD using a JLink adapter.
+This produces `build/MinSizeRel-AutoSave/gpsdo-MinSizeRel.bin`, and `gpsdo-monitor.html` next to it (see [GPSDO Monitor](#gpsdo-monitor)). Without a preset, `EEPROM_AUTO_SAVE` must be given on the command line (`-DEEPROM_AUTO_SAVE=1` for `AutoSave`, `0` for `NoAutoSave`). The bluepill can be flashed in multiple ways, check the documentation for it for information. Included is a openocd configuration for connecting to the device via SWD using a JLink adapter.
 
 #### Windows
 
@@ -307,8 +307,22 @@ Developing / building on Windows can be achieved with Visual Studio Code and MSY
 * Add `C:\msys64\mingw64\bin` to your Windows PATH
 * Clone the repo, update submodules, and open the project in VSCode
 * Install CMake VSCode extension
-* Use CMake pane in VSCode to select a preset and build the project, or use the `cmake --preset` commands above in a command line
+* Use CMake pane in VSCode to select a preset and build the project (add `-DGPSDO_VERSION=x.y.z` to the extension's `cmake.configureArgs` setting), or use the `cmake --preset` commands above in a command line
 * The `.bin` file is generated next to the `.elf` file in `build/<preset>/`
+
+#### Version
+
+The version is not stored in the repository: it is given when configuring the build, with `-DGPSDO_VERSION=x.y.z` (CMake remembers it for that build folder). The build stops if it is missing, not `x.y.z`, or longer than 6 characters, the room the LCD has for it. The build compiles it into the firmware and stamps it into `gpsdo-monitor.html`, so a firmware and a monitor page built together carry the same version.
+
+### GPSDO Monitor
+
+GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, and a serial terminal. It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-passthrough)) through a 3.3 V USB-to-serial adapter.
+
+**`gpsdo-monitor.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
+
+Its version, shown in the page header (for example `v1.0.0`), is the version it was built with. When it matches the version on the device's `Version` screen, the page and the firmware are a matched set.
+
+The page's sources are in `tools/gpsdo-monitor/`: `index.html`, `styles.css` and the scripts are kept apart for editing, and the build joins them into `gpsdo-monitor.html`. To work on the page without building, open `tools/gpsdo-monitor/index.html` directly or serve the folder with `node serve-local.js`; the header then shows the `@PROJECT_VERSION@` placeholder.
 
 ### USB
 

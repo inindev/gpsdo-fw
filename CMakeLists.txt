@@ -20,8 +20,20 @@ include("cmake/gcc-arm-none-eabi.cmake")
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
+# The version is given when configuring, e.g. -DGPSDO_VERSION=1.0.0 (the release workflow
+# passes the version entered when it is started). It is compiled into the firmware (Version
+# screen) and stamped into the monitor page (gpsdo-monitor.html). Format x.y.z, at most
+# 6 characters: the LCD shows it as "v" + version next to the status icon.
+if(NOT DEFINED GPSDO_VERSION)
+    message(FATAL_ERROR "GPSDO_VERSION must be given, e.g. -DGPSDO_VERSION=1.0.0")
+endif()
+string(LENGTH "${GPSDO_VERSION}" GPSDO_VERSION_LENGTH)
+if(NOT GPSDO_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$" OR GPSDO_VERSION_LENGTH GREATER 6)
+    message(FATAL_ERROR "GPSDO_VERSION must be x.y.z with at most 6 characters (got \"${GPSDO_VERSION}\")")
+endif()
+
 # Core project settings
-project(${CMAKE_PROJECT_NAME})
+project(${CMAKE_PROJECT_NAME} VERSION ${GPSDO_VERSION})
 
 # Enable CMake support for ASM and C languages
 enable_language(C ASM)
@@ -62,6 +74,10 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+    FIRMWARE_VERSION="${PROJECT_VERSION}"
+)
+
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
@@ -83,3 +99,25 @@ add_custom_command(
     COMMAND ${CMAKE_OBJCOPY} -O binary --gap-fill 0xff $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_CURRENT_BINARY_DIR}/${OUTPUT_FILE_NAME}.bin
     COMMENT "Generating BIN file: ${OUTPUT_FILE_NAME}.bin"
 )
+
+# Join the monitor page sources into one self-contained gpsdo-monitor.html, stamped with
+# the same version as the firmware so a matching pair is easy to recognize
+set(MONITOR_SOURCE_DIR ${CMAKE_SOURCE_DIR}/tools/gpsdo-monitor)
+set(MONITOR_OUTPUT ${CMAKE_BINARY_DIR}/gpsdo-monitor.html)
+add_custom_command(
+    OUTPUT ${MONITOR_OUTPUT}
+    COMMAND ${CMAKE_COMMAND}
+        -DSRC_DIR=${MONITOR_SOURCE_DIR}
+        -DOUTPUT=${MONITOR_OUTPUT}
+        -DVERSION=${PROJECT_VERSION}
+        -P ${CMAKE_SOURCE_DIR}/cmake/inline-monitor.cmake
+    DEPENDS
+        ${CMAKE_SOURCE_DIR}/cmake/inline-monitor.cmake
+        ${MONITOR_SOURCE_DIR}/index.html
+        ${MONITOR_SOURCE_DIR}/styles.css
+        ${MONITOR_SOURCE_DIR}/app.js
+        ${MONITOR_SOURCE_DIR}/terminal.js
+        ${MONITOR_SOURCE_DIR}/gnss.js
+    COMMENT "Generating monitor page: gpsdo-monitor.html"
+)
+add_custom_target(gpsdo-monitor ALL DEPENDS ${MONITOR_OUTPUT})

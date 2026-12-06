@@ -22,8 +22,10 @@
 #define DEBOUNCE_TIME           50
 #define BOOT_MENU_SAVE_TIME     3*1000
 
-// Firmware version tag
-#define FIRMWARE_VERSION        "0.1.22"
+// Firmware version: set by project(VERSION) in CMakeLists.txt
+#ifndef FIRMWARE_VERSION
+#error "FIRMWARE_VERSION is not defined: build with CMake"
+#endif
 
 volatile uint32_t rotary_down_time      = 0;
 volatile uint32_t rotary_up_time        = 0;
@@ -967,10 +969,11 @@ static void menu_draw()
     case SCREEN_VERSION:
         if(menu_level == 0)
         {
-            LCD_Puts(1, 0, "Vers.:");
-            // Add "/S" (Autosave feature enabled") or "/N" (no autosave)
-            snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%s/%s", FIRMWARE_VERSION, EEPROM_AUTO_SAVE ? "S" : "N");
-            LCD_Puts(0, 1, screen_buffer);
+            // Line 1 after the status icon: "v" and the version (CMake limits it to 6 characters),
+            // written as the monitor page header shows it. Line 2: the firmware variant.
+            snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "v%-6s", FIRMWARE_VERSION);
+            LCD_Puts(1, 0, screen_buffer);
+            LCD_Puts(0, 1, EEPROM_AUTO_SAVE ? "AutoSave" : "NoAutoSv");
         }
         else
         {
