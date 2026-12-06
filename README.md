@@ -198,13 +198,14 @@ A chip erase also erases the stored settings. After the first boot, set the `OCX
 
 Once a firmware with this feature is installed, later versions can be installed from the [GPSDO Monitor](#gpsdo-monitor) page through the PC Communication Port (`A2`/`A3`), without opening the case:
 
-1. Connect the page to the device, open the `Firmware` tab and choose the new `gpsdo-x.y.z-<variant>.bin` file.
+1. Connect the page to the device, click the gear at the right end of the tab bar, choose `Update firmware…` and pick the new `gpsdo-x.y.z-<variant>.bin` file. The update runs in a window that shades the rest of the page and stays open until the update is finished.
 2. Click `Install firmware`. The transfer takes about 10 seconds at 115200 baud; GPS data and `$PGDOx` frames stop meanwhile and the screen shows the progress.
 3. When the image is complete and its CRC matches, the GPSDO copies it over the running firmware and restarts. Settings are kept.
+4. The page waits for the restarted firmware to answer, then shows `Installed`. If no answer comes within 30 seconds, it shows `No answer`: check the unit's `Version` screen.
 
-This needs a unit whose flash reports at least 128 KB (`MCU 128K` or more on the `Version` screen): the new image is received into the upper half of the flash before it is installed. When the page connects it asks the GPSDO, and it shows the `Firmware` tab only when the answer says an update is possible. On units reporting 64 KB, or running a firmware without this feature, the tab stays hidden; use a probe for them.
+This needs a unit whose flash reports at least 128 KB (`MCU 128K` or more on the `Version` screen): the new image is received into the upper half of the flash before it is installed. When the page connects it asks the GPSDO, and it enables `Update firmware…` only when the answer says an update is possible. On units reporting 64 KB, or running a firmware without this feature, the menu item stays greyed out with the reason; use a probe for them.
 
-Keep the GPSDO powered until it restarts. Until the final copy starts, a failed or cancelled transfer changes nothing. If power is lost during the copy itself (a few seconds), no firmware is left to start and the unit has to be programmed with a probe as described above.
+Keep the GPSDO powered until the page shows `Installed`. Until the final copy starts, a failed or cancelled transfer changes nothing. If power is lost during the copy itself (a few seconds), no firmware is left to start and the unit has to be programmed with a probe as described above.
 
 The protocol is described at the top of [src/fwupdate.c](./src/fwupdate.c).
 

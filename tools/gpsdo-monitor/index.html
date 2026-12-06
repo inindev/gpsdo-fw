@@ -37,7 +37,22 @@
       <button class="tab-button active" type="button" data-tab-target="monitorTab">Monitor</button>
       <button class="tab-button" type="button" data-tab-target="gnssTab">GNSS</button>
       <button class="tab-button" type="button" data-tab-target="terminalTab">Terminal</button>
-      <button class="tab-button" type="button" data-tab-target="firmwareTab">Firmware</button>
+      <div class="menu-wrap">
+        <button id="toolsMenuBtn" class="icon-button" type="button" title="Tools" aria-label="Tools"
+                aria-haspopup="menu" aria-expanded="false" aria-controls="toolsMenu">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+        <div id="toolsMenu" class="menu" role="menu" aria-labelledby="toolsMenuBtn" hidden>
+          <button id="firmwareOpenBtn" class="menu-item" type="button" role="menuitem" disabled>
+            <span>Update firmware…</span>
+            <span id="firmwareMenuHint" class="menu-hint">Connect a GPSDO first</span>
+          </button>
+        </div>
+      </div>
     </nav>
 
     <section id="monitorTab" class="tab-panel active">
@@ -338,48 +353,44 @@
         <pre id="terminalSerialLog"></pre>
       </section>
     </section>
-
-    <section id="firmwareTab" class="tab-panel">
-      <section class="connection-panel">
-        <div>
-          <h2>Firmware update</h2>
-          <div class="subtitle">Install a new firmware through the PC Communication Port</div>
-        </div>
-      </section>
-
-      <section class="command-panel">
-        <div class="form-grid">
-          <label class="field wide">
-            <span>Firmware image (gpsdo-x.y.z-variant.bin)</span>
-            <input id="firmwareFileInput" type="file" accept=".bin">
-          </label>
-        </div>
-        <p id="firmwareFileInfo" class="muted">No file chosen</p>
-
-        <div class="send-row">
-          <div class="button-row">
-            <button id="firmwareStartBtn" class="primary" type="button" disabled>Install firmware</button>
-            <button id="firmwareCancelBtn" type="button" disabled>Cancel</button>
-          </div>
-          <progress id="firmwareProgress" max="100" value="0"></progress>
-          <strong id="firmwareStatus" class="result neutral">Idle</strong>
-        </div>
-
-        <p class="muted firmware-note">
-          This tab appears when the connected GPSDO can be updated over the serial port. Settings
-          are kept. GPS data and $PGDOx frames stop during
-          the transfer. Keep the GPSDO powered until it restarts: if power is lost while it installs
-          (a few seconds), it has to be programmed again with pyocd.
-        </p>
-      </section>
-
-      <section class="log-panel firmware-log-panel">
-        <div class="section-heading">
-          <h2>Update log</h2>
-        </div>
-        <pre id="firmwareLog"></pre>
-      </section>
-    </section>
   </main>
+
+  <!-- Opened from Update firmware in the tools (gear) menu at the end of the tab bar, enabled only when the
+       connected GPSDO can be updated. Modal: the page behind is shaded and inert, and while an update
+       runs the dialog can't be closed. -->
+  <dialog id="firmwareDialog" class="firmware-dialog" aria-labelledby="firmwareDialogTitle">
+    <div class="dialog-header">
+      <div>
+        <h2 id="firmwareDialogTitle">Update firmware</h2>
+        <div class="subtitle">Install a new firmware through the PC Communication Port</div>
+      </div>
+      <button id="firmwareCloseBtn" class="dialog-close" type="button" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="dialog-body">
+      <label class="field">
+        <span>Firmware image (gpsdo-x.y.z-variant.bin)</span>
+        <input id="firmwareFileInput" type="file" accept=".bin">
+      </label>
+      <p id="firmwareFileInfo" class="muted">No file chosen</p>
+
+      <div class="send-row">
+        <div class="button-row">
+          <button id="firmwareStartBtn" class="primary" type="button" disabled>Install firmware</button>
+          <button id="firmwareCancelBtn" type="button" disabled>Cancel</button>
+        </div>
+        <progress id="firmwareProgress" max="100" value="0"></progress>
+        <strong id="firmwareStatus" class="result neutral">Idle</strong>
+      </div>
+
+      <p class="muted firmware-note">
+        Settings are kept. GPS data and $PGDOx frames stop during the transfer. This window stays
+        open until the GPSDO has restarted. Keep the GPSDO powered until then: if power is lost
+        while it installs (a few seconds), it has to be programmed again with pyocd.
+      </p>
+
+      <pre id="firmwareLog" aria-label="Update log"></pre>
+    </div>
+  </dialog>
 </body>
 </html>

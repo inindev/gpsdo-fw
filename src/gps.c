@@ -153,8 +153,17 @@ static const uint8_t atgm336h_tim_tp_off_command[] = {
     0x06, 0x00, 0x06, 0x01  // checksum 0x01060006
 };
 
+// Asks the module for its model: an ATGM336H answers "$GPTXT,01,01,02,HW=ATGM336H,...".
+// Needed when only the MCU restarts (reset, firmware update): the module then sends no banner.
+static const char atgm336h_model_query[] = "$PCAS06,1*1A\r\n";
+
 void gps_configure_module(void)
 {
+    if (gps_model == GPS_MODEL_UNKNOWN) {
+        // The answer is handled in gps_parse(), which configures the module
+        gps_sendcommand(atgm336h_model_query, sizeof(atgm336h_model_query) - 1);
+        return;
+    }
     if (gps_model != GPS_MODEL_ATGM336H) {
         return;
     }
@@ -622,10 +631,10 @@ static void gps_parse(char* line)
             gps_date[8] = '\0';
         }
     }
-    else if (strstr(line, "TXT") == line+3 && strstr(line, "AT6558"))
+    else if (strstr(line, "TXT") == line+3 && (strstr(line, "AT6558") || strstr(line, "HW=ATGM336H")))
     {
-        // ATGM336H start-up banner ("IC=AT6558-5N-..." or "AT6558F-5N"): the module has
-        // just started with its stored settings, so set its output again
+        // ATGM336H start-up banner ("IC=AT6558-5N-..." or "AT6558F-5N"), or its answer to the
+        // model query: the module has just started, or its model was unknown, so set its output
         if (gps_model == GPS_MODEL_UNKNOWN) {
             gps_model = GPS_MODEL_ATGM336H;
             if (ee_storage.gps_model != gps_model) {

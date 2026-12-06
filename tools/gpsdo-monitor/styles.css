@@ -151,20 +151,101 @@ main {
   border-bottom: 1px solid var(--line);
 }
 
+/* Underlined tabs: the panels below are separate cards, so the tabs don't join them */
 .tab-button {
   min-height: 38px;
-  border-bottom-color: transparent;
-  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;   /* the underline covers the strip's line */
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
   box-shadow: none;
 }
 
-.tab-button.active {
-  border-color: var(--line);
-  border-bottom-color: #ffffff;
-  background: #ffffff;
+.tab-button:hover:not(:disabled) {
+  border-color: transparent;
+  border-bottom-color: #b9c6d4;
+  background: transparent;
+  color: var(--text);
+}
+
+.tab-button.active,
+.tab-button.active:hover:not(:disabled) {
+  border-bottom-color: var(--accent);
   color: var(--accent);
-  font-weight: 700;
-  transform: translateY(1px);
+}
+
+/* Tools menu: a gear at the end of the tab bar */
+/* Centred between the header's edge and the tab line: main's 18px top padding plus the
+   38px tabs puts that midpoint 10px below the tabs' top, so the 34px gear starts 7px above it */
+.menu-wrap {
+  position: relative;
+  align-self: flex-start;
+  margin-top: -7px;
+  margin-left: auto;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover:not(:disabled),
+.icon-button[aria-expanded="true"] {
+  border-color: var(--line);
+  background: #ffffff;
+  color: var(--text);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 280px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  background: #eef3f8;
+}
+
+.menu-item:disabled {
+  opacity: 1;
+  color: var(--muted);
+  cursor: default;
+}
+
+.menu-hint {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .tab-panel {
@@ -426,6 +507,29 @@ select {
   padding: 0 10px;
 }
 
+/* The file chooser's button does not stretch with min-height: pad it into the middle */
+input[type="file"] {
+  padding: 5px 6px;
+  cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+  height: 26px;
+  margin-right: 10px;
+  border: 1px solid #b9c6d4;
+  border-radius: 4px;
+  background: #f3f6f9;
+  color: var(--text);
+  padding: 0 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+input[type="file"]:disabled,
+input[type="file"]:disabled::file-selector-button {
+  cursor: default;
+}
+
 .send-row {
   display: flex;
   align-items: center;
@@ -438,7 +542,7 @@ select {
 #terminalPreviewText,
 #terminalSerialLog,
 #firmwareLog {
-  font-family: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font-family: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
 }
 
 #terminalPreviewText {
@@ -479,14 +583,10 @@ select {
   line-height: 1.45;
 }
 
-.firmware-log-panel {
-  margin-top: 14px;
-}
-
 #firmwareLog {
   min-height: 180px;
   max-height: 360px;
-  margin: 0;
+  margin: 14px 0 0;
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -709,4 +809,59 @@ tbody tr:last-child td {
   main {
     padding: 14px;
   }
+}
+
+/* Firmware update dialog: modal, with the page behind it shaded and inert */
+.firmware-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+
+.firmware-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+/* Darker while an update runs: the page can't be used until it has finished */
+.firmware-dialog.busy::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+  cursor: wait;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-header h2 {
+  margin: 0;
+}
+
+.dialog-close {
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.dialog-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.dialog-body {
+  padding: 16px;
 }

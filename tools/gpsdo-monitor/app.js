@@ -721,4 +721,34 @@ document.querySelectorAll(".tab-button").forEach((button) => {
   });
 });
 
+// Tools menu (gear at the end of the tab bar): closes on a choice, an outside click or Escape
+const toolsMenuBtn = document.getElementById("toolsMenuBtn");
+const toolsMenu = document.getElementById("toolsMenu");
+
+function setToolsMenuOpen(open) {
+  toolsMenu.hidden = !open;
+  toolsMenuBtn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    toolsMenu.querySelector(".menu-item:not(:disabled)")?.focus();
+  }
+}
+
+toolsMenuBtn.addEventListener("click", () => setToolsMenuOpen(toolsMenu.hidden));
+toolsMenu.addEventListener("click", (event) => {
+  if (event.target.closest(".menu-item:not(:disabled)")) {
+    setToolsMenuOpen(false);
+  }
+});
+document.addEventListener("click", (event) => {
+  if (!toolsMenu.hidden && !event.target.closest(".menu-wrap")) {
+    setToolsMenuOpen(false);
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !toolsMenu.hidden) {
+    setToolsMenuOpen(false);
+    toolsMenuBtn.focus();
+  }
+});
+
 render();

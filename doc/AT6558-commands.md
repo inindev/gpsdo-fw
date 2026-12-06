@@ -75,6 +75,10 @@ What uses each sentence:
 
 ### Output load
 
+Talkers differ between module firmware versions. A module with `TB=2020-04-28` sends
+`$GPGSA` and `$BDGSA`; one with `TB=2020-03-26` sends `$GNGSA` (twice per fix) instead. Both
+send `$GPGSV` and `$BDGSV`.
+
 With the firmware's sentences, a fix, and GPS+BeiDou, the output is about 630 bytes/s, roughly
 66% of what 9600 baud can carry. More satellites or constellations mean more GSV sentences.
 
@@ -213,6 +217,10 @@ assert casic(0x06, 0x04).hex() == 'bace0000060400000604'   # CFG-RATE query
 - When a banner line containing `AT6558` arrives, the module has just started, so the firmware
   sends both again. This covers a module that was still starting up when the firmware first
   sent them.
+- When the model is unknown at start, the firmware sends `$PCAS06,1`. An ATGM336H answers
+  `HW=ATGM336H,...`, which the firmware handles like the banner: it saves the model and sends
+  the settings. This matters when only the MCU restarts (reset button, firmware update over
+  the serial port): the module keeps power and sends no banner.
 - The GPS line parser starts each sentence at `$`, so any binary data in front of a sentence is
   dropped. Bytes are still passed to the PC port unchanged.
 - The firmware never saves settings in the module.

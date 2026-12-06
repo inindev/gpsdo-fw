@@ -13,6 +13,7 @@ const COMMIT_TIMEOUT_MS = 10000;
 const INFO_QUERY = "$PGDOC,FWINFO*6C\r\n";
 const INFO_TIMEOUT_MS = 1500;
 const INFO_ATTEMPTS = 3;
+const RESTART_TIMEOUT_MS = 30000; // installing takes a few seconds, then the firmware starts
 
 const DEVICE_ERRORS = {
   NOSPACE: "This unit has no room for an update over the serial port (its flash reports less than 128 KB). Use pyocd.",
@@ -161,6 +162,7 @@ function deviceError(reply) {
 // { maxImageSize, flashKb } (maxImageSize 0: this unit can't), or null when the firmware
 // doesn't answer (no support for updates).
 async function queryInfo({ write, reader }) {
+  reader.clear();   // only an answer to this query counts
   for (let attempt = 1; attempt <= INFO_ATTEMPTS; attempt += 1) {
     await write(new TextEncoder().encode(INFO_QUERY));
     const reply = await reader.waitFor((r) => r.startsWith("INFO,"), INFO_TIMEOUT_MS);
@@ -239,16 +241,38 @@ async function runUpdate({ image, write, reader, report, progress, cancelled }) 
   report("Image checked. The GPSDO is installing it and restarts in a few seconds: keep it powered.");
 }
 
+// After DONE the device installs the image with its serial port idle, then restarts. The new
+// firmware answers the info query once it runs, so an answer means it has restarted.
+// Resolves true when it answers within timeoutMs, false otherwise.
+async function waitForRestart({ write, reader, timeoutMs = RESTART_TIMEOUT_MS }) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    reader.clear();
+    try {
+      if (await queryInfo({ write, reader }) !== null) {
+        return true;
+      }
+    } catch (error) {
+      // The port can fail a write while the device restarts: keep asking
+      await new Promise((resolve) => setTimeout(resolve, INFO_TIMEOUT_MS));
+    }
+  }
+  return false;
+}
+
 // Shared with the tests (node), which have no page
 if (typeof module !== "undefined") {
-  module.exports = { crc32, startCommand, buildFrame, checkImage, ReplyReader, queryInfo, runUpdate };
+  module.exports = { crc32, startCommand, buildFrame, checkImage, ReplyReader, queryInfo, runUpdate, waitForRestart };
 }
 if (typeof document === "undefined") {
   return;
 }
 
 const elements = {
-  tabButton: document.querySelector('.tab-button[data-tab-target="firmwareTab"]'),
+  openBtn: document.getElementById("firmwareOpenBtn"),
+  menuHint: document.getElementById("firmwareMenuHint"),
+  dialog: document.getElementById("firmwareDialog"),
+  closeBtn: document.getElementById("firmwareCloseBtn"),
   fileInput: document.getElementById("firmwareFileInput"),
   fileInfo: document.getElementById("firmwareFileInfo"),
   startBtn: document.getElementById("firmwareStartBtn"),
@@ -263,7 +287,7 @@ const state = {
   running: false,
   cancelRequested: false,
   reader: new ReplyReader(),
-  maxImageSize: 0,     // from the device; the tab is only shown when it is above 0
+  maxImageSize: 0,     // from the device; the menu item is only enabled when it is above 0
   querying: false
 };
 
@@ -285,6 +309,12 @@ function updateButtons() {
   elements.startBtn.disabled = state.running || state.image === null || !isConnected();
   elements.cancelBtn.disabled = !state.running;
   elements.fileInput.disabled = state.running;
+  // While an update runs the dialog stays open: no close button, no Escape
+  elements.closeBtn.disabled = state.running;
+  elements.dialog.classList.toggle("busy", state.running);
+  if ("closedBy" in elements.dialog) {
+    elements.dialog.closedBy = state.running ? "none" : "closerequest";
+  }
 }
 
 async function loadFile() {
@@ -331,7 +361,19 @@ async function startUpdate() {
       cancelled: () => state.cancelRequested || !isConnected()
     });
     elements.progressBar.value = 100;
-    setStatus("Installed", "pass");
+    setStatus("Restarting", "neutral");
+    report("Waiting for the GPSDO to restart");
+    const restarted = await waitForRestart({
+      write: (bytes) => window.gpsdoSerialWriteBytes(bytes),
+      reader: state.reader
+    });
+    if (restarted) {
+      report("The GPSDO restarted with the new firmware. Check its Version screen.");
+      setStatus("Installed", "pass");
+    } else {
+      report("The GPSDO hasn't answered since installing. Check that it is running and look at its Version screen; if it stays blank, program it with pyocd.");
+      setStatus("No answer", "fail");
+    }
   } catch (error) {
     report(error.message);
     setStatus("Not installed", "fail");
@@ -348,11 +390,37 @@ elements.cancelBtn.addEventListener("click", () => {
   report("Cancelling after the current block");
 });
 
-// The tab is offered only when the connected device says it can be updated
-function showTab(visible) {
-  elements.tabButton.style.display = visible ? "" : "none";
-  if (!visible && elements.tabButton.classList.contains("active")) {
-    document.querySelector('.tab-button[data-tab-target="monitorTab"]')?.click();
+elements.openBtn.addEventListener("click", () => {
+  if (!elements.dialog.open) {
+    elements.dialog.showModal();
+  }
+});
+elements.closeBtn.addEventListener("click", () => {
+  if (!state.running) {
+    elements.dialog.close();
+  }
+});
+// Escape asks to close the dialog: refuse while an update runs
+elements.dialog.addEventListener("cancel", (event) => {
+  if (state.running) {
+    event.preventDefault();
+  }
+});
+// Leaving or reloading the page mid-update would stop the transfer
+window.addEventListener("beforeunload", (event) => {
+  if (state.running) {
+    event.preventDefault();
+  }
+});
+
+// The menu item is enabled only when the connected device says it can be updated; otherwise
+// its hint says why. reason: null (available) or the text to show.
+function setAvailability(reason) {
+  elements.openBtn.disabled = reason !== null;
+  elements.menuHint.textContent = reason ?? "";
+  elements.menuHint.hidden = reason === null;
+  if (reason !== null && elements.dialog.open && !state.running) {
+    elements.dialog.close();
   }
 }
 
@@ -361,6 +429,7 @@ async function checkSupport() {
     return;
   }
   state.querying = true;
+  setAvailability("Checking…");
   try {
     // Let the port settle after opening
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -368,10 +437,18 @@ async function checkSupport() {
       ? await queryInfo({ write: (bytes) => window.gpsdoSerialWriteBytes(bytes), reader: state.reader })
       : null;
     state.maxImageSize = info ? info.maxImageSize : 0;
-    showTab(isConnected() && state.maxImageSize > 0);
+    if (!isConnected()) {
+      setAvailability("Connect a GPSDO first");
+    } else if (info === null) {
+      setAvailability("This firmware can't be updated over the serial port");
+    } else if (state.maxImageSize === 0) {
+      setAvailability("Too little flash on this unit: use pyocd");
+    } else {
+      setAvailability(null);
+    }
   } catch (error) {
     state.maxImageSize = 0;
-    showTab(false);
+    setAvailability("This firmware can't be updated over the serial port");
   } finally {
     state.querying = false;
   }
@@ -382,7 +459,7 @@ function connectionChanged(connected) {
     checkSupport();
   } else if (!state.running) {
     state.maxImageSize = 0;
-    showTab(false);
+    setAvailability("Connect a GPSDO first");
   }
   updateButtons();
 }
@@ -390,6 +467,6 @@ function connectionChanged(connected) {
 window.firmwareReceiveText = (text) => state.reader.receiveText(text);
 window.firmwareSetConnectionStatus = connectionChanged;
 
-showTab(false);
+setAvailability("Connect a GPSDO first");
 updateButtons();
 })();
