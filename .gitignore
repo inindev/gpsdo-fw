@@ -11,3 +11,39 @@ gpsdo.map
 .vscode/
 .vs/
 CMakeFiles/
+
+# Build outputs outside the build directory
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+*.su
+*.list
+
+# CMake per-user presets
+CMakeUserPresets.json
+
+# STM32CubeIDE / Eclipse workspace files (.mxproject in lib/stm32 is tracked)
+.cproject
+.settings/
+Debug/
+Release/
+
+# Editors
+.idea/
+*.swp
+*.swo
+*~
+
+# Monitor tool and helper scripts
+node_modules/
+__pycache__/
+.venv/
+
+# OS files
+.DS_Store
+._*
+Thumbs.db
+desktop.ini

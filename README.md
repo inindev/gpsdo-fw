@@ -146,6 +146,54 @@ You can now launch the [STM32CubeProgrammer software](https://www.st.com/en/deve
 For video instructions, you can check [Tony Albus's BH3SAP GPSDO review at 7'20''](https://www.youtube.com/watch?v=FxD5QzaOiZ4&t=440s): 
 [![Tony Albus's BH3SAP GPSDO review](https://img.youtube.com/vi/FxD5QzaOiZ4/0.jpg)](https://www.youtube.com/watch?v=FxD5QzaOiZ4&t=440s)
 
+#### Programming with pyocd
+
+[pyocd](https://pyocd.io/) works with any CMSIS-DAP probe, as well as ST-Link and J-Link. An inexpensive RP2040 or RP2350 board, such as a Pico or Pico 2, becomes a CMSIS-DAP probe when you load the [Raspberry Pi debugprobe firmware](https://github.com/raspberrypi/debugprobe); the Raspberry Pi Debug Probe runs the same firmware. Install pyocd in a Python virtual environment, together with the STM32F1 device pack:
+```
+python3 -m venv /path/to/pyocd-venv
+/path/to/pyocd-venv/bin/pip install pyocd
+/path/to/pyocd-venv/bin/pyocd pack install stm32f103c8
+```
+If `pyocd list --targets` fails with `Invalid value for hrules`, install `prettytable<3.12` in the same environment.
+
+Wiring: connect the probe's SWCLK, SWDIO and GND to the Bluepill's programming header. On a Pico or Pico 2 running debugprobe, SWCLK is GP2 and SWDIO is GP3. Power the Bluepill from its USB-C port, and don't also connect the probe's 3.3 V output.
+
+##### Set BOOT0 to 1 first
+
+When the Bluepill is powered from USB-C only, the OCXO isn't powered. The firmware has already switched the MCU's clock to the OCXO, so the chip stalls, and the probe reports `No ACK` or `WAIT ACK`. With BOOT0 set to 1, the chip starts the built-in ST bootloader instead. The bootloader runs on the internal oscillator, so SWD works.
+
+The Bluepill has two 3-pin jumpers next to the reset button. **BOOT0 is the jumper farther from the reset button**; the one nearer to it is BOOT1. Leave BOOT1 at 0.
+
+1. Move the BOOT0 jumper to the `1` position.
+2. Press reset, or replug USB-C.
+3. Back up and flash the firmware (below).
+4. Move BOOT0 back to `0` and press reset.
+
+##### Commands
+
+Some units have a clone of the STM32F103. pyocd prints `Not a genuine ST Device!`, and its ST debug sequences fail on these chips, so turn the sequences off. All commands below use these options:
+```
+OPTS="-t stm32f103c8 -O connect_mode=attach -O pack.debug_sequences.enable=false"
+```
+
+Check the flash size in KB (the value is hexadecimal: `0040` = 64 KB, `0080` = 128 KB, `0100` = 256 KB) and the read protection (first byte `a5` = not protected):
+```
+pyocd cmd $OPTS -c "read16 0x1FFFF7E0" -c "read32 0x1FFFF800 4"
+```
+
+Back up the existing firmware. Pass the full flash size in bytes, `0x40000` for 256 KB in this example. Read it twice and compare the two files to make sure the backup is good:
+```
+pyocd cmd $OPTS -c "savemem 0x08000000 0x40000 factory-flash.bin"
+```
+
+Erase the chip and program the firmware:
+```
+pyocd load $OPTS --erase chip build/RelWithDebInfo-AutoSave/gpsdo-RelWithDebInfo.elf
+```
+To program a `.bin` file instead, add `--base-address 0x08000000`. Use the same option to restore a backup.
+
+A chip erase also erases the stored settings. After the first boot, set the `OCXO model` again in the `PPB` menu.
+
 ### Troubleshooting
 
 #### No time on the display
