@@ -505,13 +505,144 @@ tbody tr:last-child td {
   text-align: center;
 }
 
+/* GNSS tab */
+
+.gnss-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.gnss-grid .chart-section {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.gnss-square {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+#gnssSnrChart {
+  display: block;
+  width: 100%;
+  height: 360px;
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.gnss-legend {
+  margin-top: 10px;
+  gap: 14px;
+}
+
+.gnss-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.kv-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 18px;
+  margin: 0;
+}
+
+.kv-list dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  align-self: center;
+}
+
+.kv-list dd {
+  margin: 0;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.kv-list.compact dd {
+  font-size: 15px;
+}
+
+.kv-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+
+.stability-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 18px;
+  align-items: center;
+}
+
+.stability-body .gnss-square {
+  max-width: 360px;
+}
+
+.inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-select select {
+  min-height: 30px;
+}
+
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.map-link:hover:not([aria-disabled="true"]) {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.map-link[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--muted);
+  pointer-events: none;
+}
+
 @media (max-width: 1100px) {
   .status-strip,
   .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .workspace {
+  .workspace,
+  .gnss-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .stability-body {
     grid-template-columns: 1fr;
   }
 }

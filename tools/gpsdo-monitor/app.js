@@ -195,6 +195,7 @@ function handleLine(line) {
   }
 
   state.stats.nmeaValid += 1;
+  window.gnssHandleNmea?.(nmea.payload);
 
   if (!nmea.payload.startsWith("PGDOS,")) {
     return;
@@ -698,6 +699,8 @@ document.querySelectorAll(".tab-button").forEach((button) => {
     });
     if (button.dataset.tabTarget === "monitorTab") {
       drawChart();
+    } else if (button.dataset.tabTarget === "gnssTab") {
+      window.gnssRender?.();
     } else if (button.dataset.tabTarget === "terminalTab") {
       window.terminalFlushLog?.();
     }

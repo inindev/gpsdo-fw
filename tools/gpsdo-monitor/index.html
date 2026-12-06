@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
   <script src="terminal.js" defer></script>
+  <script src="gnss.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -29,6 +30,7 @@
   <main>
     <nav class="tabs" aria-label="Application views">
       <button class="tab-button active" type="button" data-tab-target="monitorTab">Monitor</button>
+      <button class="tab-button" type="button" data-tab-target="gnssTab">GNSS</button>
       <button class="tab-button" type="button" data-tab-target="terminalTab">Terminal</button>
     </nav>
 
@@ -143,6 +145,125 @@
             </tbody>
           </table>
         </div>
+      </section>
+    </section>
+
+    <section id="gnssTab" class="tab-panel">
+      <section class="connection-panel">
+        <div>
+          <h2>GNSS Receiver</h2>
+          <div class="subtitle">Decoded from the receiver's NMEA sentences on the PC Communication Port</div>
+        </div>
+        <div class="button-row">
+          <label class="chart-toggle">
+            <input id="gnssHideToggle" type="checkbox">
+            <span>Hide position</span>
+          </label>
+          <button id="gnssClearBtn" type="button">Clear data</button>
+        </div>
+      </section>
+
+      <section class="metrics-grid" aria-label="GNSS fix summary">
+        <article class="metric">
+          <span class="metric-label">Fix</span>
+          <strong id="gnssFixStatus" class="status-pill">--</strong>
+        </article>
+        <article class="metric emphasis">
+          <span class="metric-label">Satellites used / in view</span>
+          <strong id="gnssSatsValue">--</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">HDOP</span>
+          <strong id="gnssHdopValue">--</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">PDOP / VDOP</span>
+          <strong id="gnssPvdopValue">--</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Time</span>
+          <strong id="gnssTimeValue">--</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Date (UTC)</span>
+          <strong id="gnssDateValue">--</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Antenna</span>
+          <strong id="gnssAntennaStatus" class="status-pill">--</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Last fix</span>
+          <strong id="gnssAgeValue">--</strong>
+        </article>
+      </section>
+
+      <section class="gnss-grid">
+        <section class="chart-section" aria-label="Sky plot">
+          <div class="section-heading">
+            <h2>Sky plot</h2>
+            <span id="gnssSkyNote" class="muted">North up, horizon at the edge</span>
+          </div>
+          <canvas id="gnssSkyPlot" class="gnss-square"></canvas>
+        </section>
+
+        <section class="chart-section" aria-label="Signal strength">
+          <div class="section-heading">
+            <h2>Signal strength</h2>
+            <span class="muted">Good &gt; 35 dB-Hz, weak &lt; 25 dB-Hz</span>
+          </div>
+          <canvas id="gnssSnrChart"></canvas>
+          <div id="gnssLegend" class="legend gnss-legend"></div>
+        </section>
+      </section>
+
+      <section class="gnss-grid">
+        <section class="chart-section" aria-label="Position">
+          <div class="section-heading">
+            <h2>Position</h2>
+            <div class="button-row">
+              <a id="gnssOsmLink" class="map-link" target="_blank" rel="noopener noreferrer" aria-disabled="true">OpenStreetMap</a>
+              <a id="gnssAppleLink" class="map-link" target="_blank" rel="noopener noreferrer" aria-disabled="true">Apple Maps</a>
+            </div>
+          </div>
+          <dl class="kv-list">
+            <dt>Latitude</dt><dd id="gnssLatValue">--</dd>
+            <dt>Longitude</dt><dd id="gnssLonValue">--</dd>
+            <dt>Latitude (DMS)</dt><dd id="gnssLatDmsValue">--</dd>
+            <dt>Longitude (DMS)</dt><dd id="gnssLonDmsValue">--</dd>
+            <dt>Altitude</dt><dd id="gnssAltValue">--</dd>
+            <dt>Geoid separation</dt><dd id="gnssSepValue">--</dd>
+            <dt>Maidenhead locator</dt><dd id="gnssLocatorValue">--</dd>
+          </dl>
+          <p class="muted kv-note">Latitude and longitude are the average over the stability window, which is steadier than a single fix.</p>
+        </section>
+
+        <section class="chart-section" aria-label="Position stability">
+          <div class="section-heading">
+            <h2>Position stability</h2>
+            <label class="inline-select">
+              <span class="muted">Window</span>
+              <select id="gnssWindowSelect">
+                <option value="300">5 min</option>
+                <option value="900" selected>15 min</option>
+                <option value="3600">1 h</option>
+                <option value="0">All (up to 2 h)</option>
+              </select>
+            </label>
+          </div>
+          <div class="stability-body">
+            <canvas id="gnssScatter" class="gnss-square"></canvas>
+            <dl class="kv-list compact">
+              <dt>Fixes</dt><dd id="gnssStatSamples">--</dd>
+              <dt>Std dev east</dt><dd id="gnssStatEast">--</dd>
+              <dt>Std dev north</dt><dd id="gnssStatNorth">--</dd>
+              <dt>Horizontal RMS</dt><dd id="gnssStatHrms">--</dd>
+              <dt>2DRMS (≈95 %)</dt><dd id="gnssStat2drms">--</dd>
+              <dt>Std dev altitude</dt><dd id="gnssStatAlt">--</dd>
+            </dl>
+          </div>
+          <p class="muted kv-note">Fixes relative to their average, newest darkest; dashed circle is 2DRMS. A tight cluster means good reception, which the timing solution depends on.</p>
+        </section>
       </section>
     </section>
 
