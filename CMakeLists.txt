@@ -22,7 +22,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
 # The version is given when configuring, e.g. -DGPSDO_VERSION=1.0.0 (the release workflow
 # passes the version entered when it is started). It is compiled into the firmware (Version
-# screen) and stamped into the monitor page (gpsdo-monitor.html). Format x.y.z, at most
+# screen) and stamped into the monitor page (gpsdo-monitor-x.y.z.html). Format x.y.z, at most
 # 6 characters: the LCD shows it as "v" + version next to the status icon.
 if(NOT DEFINED GPSDO_VERSION)
     message(FATAL_ERROR "GPSDO_VERSION must be given, e.g. -DGPSDO_VERSION=1.0.0")
@@ -45,10 +45,13 @@ if(NOT DEFINED EEPROM_AUTO_SAVE)
   message(FATAL_ERROR "EEPROM_AUTO_SAVE must be defined (0 or 1)")
 endif()
 
+# Variant name used in the output file names, as in a release
 if(EEPROM_AUTO_SAVE STREQUAL "1")
   add_compile_definitions(EEPROM_AUTO_SAVE=1)
+  set(GPSDO_VARIANT AutoSave)
 elseif(EEPROM_AUTO_SAVE STREQUAL "0")
   add_compile_definitions(EEPROM_AUTO_SAVE=0)
+  set(GPSDO_VARIANT ManualSave)
 else()
   message(FATAL_ERROR "EEPROM_AUTO_SAVE must be 0 or 1")
 endif()
@@ -85,8 +88,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     LCD
 )
 
-# Construct output filename
-set(OUTPUT_FILE_NAME "gpsdo-${CMAKE_BUILD_TYPE}")
+# Output file names are the release file names: gpsdo-<version>-<variant>.elf/.bin
+set(OUTPUT_FILE_NAME "gpsdo-${PROJECT_VERSION}-${GPSDO_VARIANT}")
 
 # Set the output filename for the executable target (.elf)
 set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES 
@@ -100,10 +103,10 @@ add_custom_command(
     COMMENT "Generating BIN file: ${OUTPUT_FILE_NAME}.bin"
 )
 
-# Join the monitor page sources into one self-contained gpsdo-monitor.html, stamped with
-# the same version as the firmware so a matching pair is easy to recognize
+# Join the monitor page sources into one self-contained gpsdo-monitor-<version>.html,
+# stamped with the same version as the firmware so a matching pair is easy to recognize
 set(MONITOR_SOURCE_DIR ${CMAKE_SOURCE_DIR}/tools/gpsdo-monitor)
-set(MONITOR_OUTPUT ${CMAKE_BINARY_DIR}/gpsdo-monitor.html)
+set(MONITOR_OUTPUT ${CMAKE_BINARY_DIR}/gpsdo-monitor-${PROJECT_VERSION}.html)
 add_custom_command(
     OUTPUT ${MONITOR_OUTPUT}
     COMMAND ${CMAKE_COMMAND}
@@ -118,6 +121,6 @@ add_custom_command(
         ${MONITOR_SOURCE_DIR}/app.js
         ${MONITOR_SOURCE_DIR}/terminal.js
         ${MONITOR_SOURCE_DIR}/gnss.js
-    COMMENT "Generating monitor page: gpsdo-monitor.html"
+    COMMENT "Generating monitor page: gpsdo-monitor-${PROJECT_VERSION}.html"
 )
 add_custom_target(gpsdo-monitor ALL DEPENDS ${MONITOR_OUTPUT})

@@ -1,42 +1,109 @@
-name: Release
+name: Release draft
+# Started by hand (Actions > Release draft > Run workflow) with the version to release.
+# Builds both firmware variants and the monitor page with that version and puts them in a
+# draft release vX.Y.Z on the commit that was built. Test the files from the draft, add the
+# changes to its notes, then publish it: GitHub creates the tag then.
+# Running it again for the same version refreshes the draft (files and commit) and keeps its
+# notes. It refuses only if release vX.Y.Z is already published.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version: x.y.z, at most 6 characters (shown on the LCD as "v" + version)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-draft
 
 jobs:
-  gh_tagged_release:
-    name: "Release"
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        type: [Release]
+  draft:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      TAG: v${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
 
     steps:
+    - name: Check version format
+      run: |
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ ${#VERSION} -gt 6 ]; then
+          echo "::error::Version must be x.y.z with at most 6 characters (got '$VERSION')"
+          exit 1
+        fi
+
+    - name: Refuse a version that is already published
+      run: |
+        published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+          --jq ".[] | select(.tag_name == \"$TAG\" and (.draft | not)) | .html_url")
+        if [ -n "$published" ]; then
+          echo "::error::Release $TAG is already published ($published): choose a new version"
+          exit 1
+        fi
+
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
       with:
         submodules: recursive
 
-    - name: arm-none-eabi-gcc
-      uses: ryanwinter/arm-none-eabi-gcc@master
+    - name: Install arm-none-eabi-gcc
+      uses: carlosperate/arm-none-eabi-gcc-action@v1
       with:
-        release: '10-2021.10'
+        release: '15.3.Rel2'
 
-    - name: Build binary
+    - name: Build
       run: |
-        cmake -Bbuild -DCMAKE_BUILD_TYPE="${{ matrix.type }}"
-        cmake --build build
-        arm-none-eabi-objcopy -O binary build/gpsdo.elf build/gpsdo.bin
-    
-    - name: Create release
-      uses: "marvinpinto/action-automatic-releases@latest"
-      with:
-        repo_token: "${{ secrets.GITHUB_TOKEN }}"
-        prerelease: false
-        files: |
-          build/gpsdo.elf
-          build/gpsdo.bin
-          LICENSE.md
-          README.md
+        mkdir dist
+        # The build already names its outputs as the release files
+        for variant in AutoSave ManualSave; do
+          preset="MinSizeRel-$variant"
+          cmake --preset "$preset" -DGPSDO_VERSION="$VERSION"
+          cmake --build "build/$preset"
+          cp "build/$preset/gpsdo-$VERSION-$variant.bin" dist/
+        done
+        cp "build/MinSizeRel-AutoSave/gpsdo-monitor-$VERSION.html" dist/
+        ls -l dist
+
+    - name: Write release notes
+      run: |
+        cat > notes.md <<'EOF'
+        ### Which file do I need?
+
+        | File | What it's for |
+        |---|---|
+        | `gpsdo-@VERSION@-AutoSave.bin` | **Recommended.** Firmware saves settings to flash automatically when changing settings. |
+        | `gpsdo-@VERSION@-ManualSave.bin` | Firmware requires a separate manual save (`Save Settings` in the menu) after changing settings. |
+        | `gpsdo-monitor-@VERSION@.html` | The web monitor, in one self-contained file. Chrome or Edge required for web serial support. |
+
+        Flash one of the two `.bin` files.
+
+        The web monitor connects to device pins A2/A3, through a 3.3v usb-to-serial adapter. It shows the device status, receiver data, and a serial terminal (see [GPSDO Monitor](https://github.com/@REPO@/blob/v@VERSION@/README.md#gpsdo-monitor) in the README).
+        EOF
+        notes=$(cat notes.md)
+        notes="${notes//@VERSION@/$VERSION}"
+        printf '%s\n' "${notes//@REPO@/$GITHUB_REPOSITORY}" > notes.md
+
+    - name: Create or refresh the draft release
+      run: |
+        # A leftover tag without a published release would be reused as is at publish time,
+        # possibly on another commit than the files: remove it
+        if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+          echo "Deleting unpublished tag $TAG"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
+        fi
+
+        # An existing draft is replaced by a new one with the same notes (which may already
+        # hold the changes written for it), the new files and the new commit
+        for draft_id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id"); do
+          echo "Replacing draft $TAG (notes kept)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$draft_id" --jq .body > notes.md
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$draft_id"
+        done
+
+        gh release create "$TAG" dist/* --draft --target "$GITHUB_SHA" \
+          --title "$TAG" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+        echo "Draft $TAG built from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

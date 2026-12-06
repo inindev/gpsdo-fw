@@ -19,7 +19,7 @@
             }
         },
         {
-            "name": "Debug-NoAutoSave",
+            "name": "Debug-ManualSave",
             "inherits": "default",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
@@ -35,7 +35,7 @@
             }
         },
         {
-            "name": "RelWithDebInfo-NoAutoSave",
+            "name": "RelWithDebInfo-ManualSave",
             "inherits": "default",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
@@ -51,7 +51,7 @@
             }
         },
         {
-            "name": "Release-NoAutoSave",
+            "name": "Release-ManualSave",
             "inherits": "default",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
@@ -67,7 +67,7 @@
             }
         },
         {
-            "name": "MinSizeRel-NoAutoSave",
+            "name": "MinSizeRel-ManualSave",
             "inherits": "default",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "MinSizeRel",
@@ -81,32 +81,32 @@
             "configurePreset": "Debug-AutoSave"
         },
         {
-            "name": "Debug-NoAutoSave",
-            "configurePreset": "Debug-NoAutoSave"
+            "name": "Debug-ManualSave",
+            "configurePreset": "Debug-ManualSave"
         },
         {
             "name": "RelWithDebInfo-AutoSave",
             "configurePreset": "RelWithDebInfo-AutoSave"
         },
         {
-            "name": "RelWithDebInfo-NoAutoSave",
-            "configurePreset": "RelWithDebInfo-NoAutoSave"
+            "name": "RelWithDebInfo-ManualSave",
+            "configurePreset": "RelWithDebInfo-ManualSave"
         },
         {
             "name": "Release-AutoSave",
             "configurePreset": "Release-AutoSave"
         },
         {
-            "name": "Release-NoAutoSave",
-            "configurePreset": "Release-NoAutoSave"
+            "name": "Release-ManualSave",
+            "configurePreset": "Release-ManualSave"
         },
         {
             "name": "MinSizeRel-AutoSave",
             "configurePreset": "MinSizeRel-AutoSave"
         },
         {
-            "name": "MinSizeRel-NoAutoSave",
-            "configurePreset": "MinSizeRel-NoAutoSave"
+            "name": "MinSizeRel-ManualSave",
+            "configurePreset": "MinSizeRel-ManualSave"
         }
     ]
 }

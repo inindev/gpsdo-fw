@@ -8,7 +8,7 @@ This is an alternative firmware for the BH3SAP GPSDO sold on various platforms.
 
 There are two firmware variants:
 - `AutoSave` – settings are saved to flash memory automatically.
-- `NoAutoSave` – settings are stored in RAM and are not saved automatically, minimizing MCU flash writes. This variant provides a `Save Settings` menu item that allows the user to store the settings permanently in flash memory.
+- `ManualSave` – settings are stored in RAM and are not saved automatically, minimizing MCU flash writes. This variant provides a `Save Settings` menu item that allows the user to store the settings permanently in flash memory.
 
 ### Usage
 
@@ -92,7 +92,7 @@ Here is the menu tree :
   - `Threshold`: press to set the MCU PPS output synchronization threshold (in clock cycles)
   - `Force Sync`: press to force the MCU Controlled PPS output to be synched with the GPS PPS output
   - `Exit`: press to exit the PPS sub-menu
-- `Save Settings`: press the encoder twice to store the current settings permanently in flash memory. This menu item is available only in the `NoAutoSave` firmware variant.
+- `Save Settings`: press the encoder twice to store the current settings permanently in flash memory. This menu item is available only in the `ManualSave` firmware variant.
 - `Version Screen` : shows the firmware version (for example `v1.0.0`) and variant (`AutoSave` or `NoAutoSv`); press the encoder to show the MCU flash size and ID
 
 #### Main screen
@@ -111,7 +111,7 @@ Trend menu gives access to trend navigation, and scale settings:
 
 #### Boot Screen
 After boot, the GPSDO with `AutoSave` firmware will automatically display the last used screen among `Main Screen`, `Date Screen`, `Date Time Screen`, and `Trend Screen`.
-The `NoAutoSave` firmware always starts with the `Main Screen`.
+The `ManualSave` firmware always starts with the `Main Screen`.
 
 #### GPSDO Lock
 GPSDO is considered locked when the mean PPB value (running average over 128 seconds) is within ± the `PPB Lock Threshold` setting in `PPB` menu (default 0.50 PPB). The lock is only evaluated once 128 seconds of measurements have been collected after warm-up.
@@ -188,7 +188,7 @@ pyocd cmd $OPTS -c "savemem 0x08000000 0x40000 factory-flash.bin"
 
 Erase the chip and program the firmware:
 ```
-pyocd load $OPTS --erase chip build/RelWithDebInfo-AutoSave/gpsdo-RelWithDebInfo.elf
+pyocd load $OPTS --erase chip build/MinSizeRel-AutoSave/gpsdo-1.0.0-AutoSave.elf
 ```
 To program a `.bin` file instead, add `--base-address 0x08000000`. Use the same option to restore a backup.
 
@@ -296,7 +296,7 @@ cmake --preset MinSizeRel-AutoSave -DGPSDO_VERSION=1.0.0
 cmake --build --preset MinSizeRel-AutoSave
 ```
 
-This produces `build/MinSizeRel-AutoSave/gpsdo-MinSizeRel.bin`, and `gpsdo-monitor.html` next to it (see [GPSDO Monitor](#gpsdo-monitor)). Without a preset, `EEPROM_AUTO_SAVE` must be given on the command line (`-DEEPROM_AUTO_SAVE=1` for `AutoSave`, `0` for `NoAutoSave`). The bluepill can be flashed in multiple ways, check the documentation for it for information. Included is a openocd configuration for connecting to the device via SWD using a JLink adapter.
+This produces `build/MinSizeRel-AutoSave/gpsdo-1.0.0-AutoSave.bin` (and `.elf`), and `gpsdo-monitor-1.0.0.html` next to it (see [GPSDO Monitor](#gpsdo-monitor)): the same names as the release files. Without a preset, `EEPROM_AUTO_SAVE` must be given on the command line (`-DEEPROM_AUTO_SAVE=1` for `AutoSave`, `0` for `ManualSave`). The bluepill can be flashed in multiple ways, check the documentation for it for information. Included is a openocd configuration for connecting to the device via SWD using a JLink adapter.
 
 #### Windows
 
@@ -312,17 +312,25 @@ Developing / building on Windows can be achieved with Visual Studio Code and MSY
 
 #### Version
 
-The version is not stored in the repository: it is given when configuring the build, with `-DGPSDO_VERSION=x.y.z` (CMake remembers it for that build folder). The build stops if it is missing, not `x.y.z`, or longer than 6 characters, the room the LCD has for it. The build compiles it into the firmware and stamps it into `gpsdo-monitor.html`, so a firmware and a monitor page built together carry the same version.
+The version is not stored in the repository: it is given when configuring the build, with `-DGPSDO_VERSION=x.y.z` (CMake remembers it for that build folder). The build stops if it is missing, not `x.y.z`, or longer than 6 characters, the room the LCD has for it. The build compiles it into the firmware and stamps it into the monitor page, and both output file names carry it, so a firmware and a monitor page built together carry the same version.
+
+#### Releases
+
+Releases are built by the `Release draft` GitHub Actions workflow, started by hand: on GitHub, open `Actions`, choose `Release draft`, click `Run workflow` and enter the version. It builds the `MinSizeRel` firmware variants and the monitor page with that version and creates a draft release `vx.y.z` on the commit it built, with these files:
+- `gpsdo-x.y.z-AutoSave.bin` and `gpsdo-x.y.z-ManualSave.bin`
+- `gpsdo-monitor-x.y.z.html`
+
+The draft's notes explain which file to use. Download and test the files from the draft, then publish it; GitHub creates the `vx.y.z` tag at that point. Running the workflow again for the same version replaces the draft with one built from the current commit and keeps its notes. The workflow refuses a version that is already published.
 
 ### GPSDO Monitor
 
-GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, and a serial terminal. It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-passthrough)) through a 3.3 V USB-to-serial adapter.
+GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, and a serial terminal. It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-passthrough)) through a 3.3v usb-to-serial adapter.
 
-**`gpsdo-monitor.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
+**`gpsdo-monitor-x.y.z.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
 
 Its version, shown in the page header (for example `v1.0.0`), is the version it was built with. When it matches the version on the device's `Version` screen, the page and the firmware are a matched set.
 
-The page's sources are in `tools/gpsdo-monitor/`: `index.html`, `styles.css` and the scripts are kept apart for editing, and the build joins them into `gpsdo-monitor.html`. To work on the page without building, open `tools/gpsdo-monitor/index.html` directly or serve the folder with `node serve-local.js`; the header then shows the `@PROJECT_VERSION@` placeholder.
+The page's sources are in `tools/gpsdo-monitor/`: `index.html`, `styles.css` and the scripts are kept apart for editing, and the build joins them into `gpsdo-monitor-x.y.z.html`. To work on the page without building, open `tools/gpsdo-monitor/index.html` directly or serve the folder with `node serve-local.js`; the header then shows the `@PROJECT_VERSION@` placeholder.
 
 ### USB
 
