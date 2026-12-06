@@ -48,6 +48,7 @@ extern uint8_t comm_send_buf[GPS_FORWARD_BUFFER_SIZE];  // to the GPS module (hu
 void gps_start_it();
 void gps_read();
 
+void gps_configure_module(void);
 int  gps_change_module_baudrate(uint32_t baudrate);
 void gps_reconfigure_gps_uart(uint32_t baudrate);
 void gps_reconfigure_comm_uart(uint32_t baudrate);

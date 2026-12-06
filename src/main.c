@@ -181,6 +181,7 @@ void gpsdo(void)
     gps_start_it();
 
     menu_set_gps_baudrate(ee_storage.gps_baudrate);
+    gps_configure_module();
     menu_set_comm_baudrate(ee_storage.comm_baudrate);
     menu_set_correction_algorithm(correction_algorithm);
 

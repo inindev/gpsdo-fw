@@ -134,6 +134,34 @@ static void gps_sendcommand(const char* cmd, size_t len)
     while (huart3.gState != HAL_UART_STATE_READY);
 }
 
+// ATGM336H output settings, sent at every start: the module's own start-up settings can't be
+// relied on (modules seen sending only GGA, RMC and binary TIM-TP). The settings are not
+// saved in the module ($PCAS00 is never sent). Checked on an ATGM336H (IC=AT6558-5N-31):
+// both commands answer as noted, sent back to back. See doc/AT6558-protocol-en.pdf.
+// NMEA: GGA, GSA, GSV, RMC, ZDA and TXT on; GLL and VTG off. No reply; the output changes.
+static const char atgm336h_nmea_command[] = "$PCAS03,1,0,1,1,1,0,1,1*02\r\n";
+// CASIC CFG-MSG (class 0x06, id 0x01): TIM-TP (class 0x02, id 0x00) rate 0, i.e. off.
+// The module answers ACK-ACK (class 0x05, id 0x01), or ACK-NACK (id 0x00) for a bad frame.
+// The binary frame is sent without a line break, ahead of the next NMEA sentence.
+// Checksum: (id << 24) + (class << 16) + length + the payload as 32-bit words;
+// the frames the module sends show this order, while the PDF swaps class and id.
+static const uint8_t atgm336h_tim_tp_off_command[] = {
+    0xBA, 0xCE,             // header
+    0x04, 0x00,             // payload length
+    0x06, 0x01,             // class, id: CFG-MSG
+    0x02, 0x00, 0x00, 0x00, // clsID, msgID: TIM-TP; rate 0
+    0x06, 0x00, 0x06, 0x01  // checksum 0x01060006
+};
+
+void gps_configure_module(void)
+{
+    if (gps_model != GPS_MODEL_ATGM336H) {
+        return;
+    }
+    gps_sendcommand((const char*)atgm336h_tim_tp_off_command, sizeof(atgm336h_tim_tp_off_command));
+    gps_sendcommand(atgm336h_nmea_command, sizeof(atgm336h_nmea_command) - 1);
+}
+
 int gps_change_module_baudrate(uint32_t baudrate)
 {
     const char* command = NULL;
@@ -594,15 +622,23 @@ static void gps_parse(char* line)
             gps_date[8] = '\0';
         }
     }
-    else if ((gps_model == GPS_MODEL_UNKNOWN) && strstr(line, "TXT") == line+3) 
+    else if (strstr(line, "TXT") == line+3 && strstr(line, "AT6558"))
+    {
+        // ATGM336H start-up banner ("IC=AT6558-5N-..." or "AT6558F-5N"): the module has
+        // just started with its stored settings, so set its output again
+        if (gps_model == GPS_MODEL_UNKNOWN) {
+            gps_model = GPS_MODEL_ATGM336H;
+            if (ee_storage.gps_model != gps_model) {
+                ee_storage.gps_model = gps_model;
+                on_config_changed();
+            }
+        }
+        gps_configure_module();
+    }
+    else if ((gps_model == GPS_MODEL_UNKNOWN) && strstr(line, "TXT") == line+3)
     {
         bool model_found = false;
-        if (strstr(line, "AT6558F-5N")) {
-            // this is ATGM336H module
-            gps_model = GPS_MODEL_ATGM336H;
-            model_found = true;
-        }
-        else if(strstr(line, "HW UBX-G"))
+        if(strstr(line, "HW UBX-G"))
         {
             gps_model = GPS_MODEL_NEO6M;
             model_found = true;
@@ -763,6 +799,11 @@ void gps_read()
     uint8_t c;
 
     while (send_size < SEND_BUFFER_SIZE && fifo_read(&fifo_buffer_gps, &c)) {
+        // A sentence starts at '$': drop anything before it, such as a binary
+        // CASIC frame that the module sends without a line break
+        if (c == '$') {
+            gps_line_len = 0;
+        }
         gps_line[gps_line_len++] = c;
         send_buf[send_size++]    = c;
         if (c == '\n' && gps_line_len < MAX_GPS_LINE) {
