@@ -12,6 +12,7 @@
 #include "stm32f1xx_hal_gpio.h"
 #include "int.h"
 #include "menu.h"
+#include "cal.h"
 #include "trend8_t.h"
 
 #ifndef EEPROM_AUTO_SAVE
@@ -85,7 +86,7 @@ void lcd_create_chars()
 typedef enum { SCREEN_MAIN, SCREEN_DATE, SCREEN_DATE_TIME, SCREEN_TREND, SCREEN_PPB, SCREEN_PWM, SCREEN_GPS, SCREEN_UPTIME, SCREEN_FRAMES, SCREEN_CONTRAST, SCREEN_PPS, SCREEN_SAVE_CONFIG, SCREEN_VERSION, SCREEN_MAX } menu_screen;
 typedef enum { SCREEN_TREND_MAIN, SCREEN_TREND_AUTO_V, SCREEN_TREND_AUTO_H, SCREEN_TREND_V_SCALE, SCREEN_TREND_H_SCALE, SCREEN_TREND_EXIT, SCREEN_TREND_MAX } menu_trend_screen;
 typedef enum { SCREEN_GPS_TIME, SCREEN_GPS_LATITUDE, SCREEN_GPS_LONGITUDE, SCREEN_GPS_LATITUDE_DEC, SCREEN_GPS_LONGITUDE_DEC, SCREEN_GPS_LOCATOR, SCREEN_GPS_ALTITUDE, SCREEN_GPS_GEOID, SCREEN_GPS_SATELITES, SCREEN_GPS_HDOP, SCREEN_GPS_BAUDRATE, SCREEN_GPS_COMM_BAUDRATE, SCREEN_GPS_COMM_PGDOX_FRM, SCREEN_GPS_ERRORS, SCREEN_GPS_TIME_OFFSET, SCREEN_GPS_DATE_FORMAT, SCREEN_GPS_MODEL, SCREEN_GPS_LAST_FRAME, SCREEN_GPS_EXIT, SCREEN_GPS_MAX } menu_gps_screen;
-typedef enum { SCREEN_PPB_MEAN, SCREEN_PPB_INST, SCREEN_PPB_FREQUENCY, SCREEN_PPB_ERROR, SCREEN_PPB_CORRECTION, SCREEN_PPB_PWM, SCREEN_PPB_OCXO_MODEL, SCREEN_PPB_WARMUP_TIME, SCREEN_PPB_ALGO, SCREEN_PPB_CORRECTION_FACTOR, SCREEN_PPB_MILLIS, SCREEN_PPB_AUTO_SAVE_PWM, SCREEN_PPB_AUTO_SYNC_PPS, SCREEN_PPB_LOCK_THRESHOLD, SCREEN_PPB_EXIT, SCREEN_PPB_MAX } menu_ppb_screen;
+typedef enum { SCREEN_PPB_MEAN, SCREEN_PPB_INST, SCREEN_PPB_FREQUENCY, SCREEN_PPB_ERROR, SCREEN_PPB_CORRECTION, SCREEN_PPB_PWM, SCREEN_PPB_CALIBRATE, SCREEN_PPB_WARMUP_TIME, SCREEN_PPB_ALGO, SCREEN_PPB_CORRECTION_FACTOR, SCREEN_PPB_MILLIS, SCREEN_PPB_AUTO_SAVE_PWM, SCREEN_PPB_AUTO_SYNC_PPS, SCREEN_PPB_LOCK_THRESHOLD, SCREEN_PPB_EXIT, SCREEN_PPB_MAX } menu_ppb_screen;
 typedef enum { SCREEN_PPS_SHIFT, SCREEN_PPS_SHIFT_MS, SCREEN_PPS_SYNC_COUNT, SCREEN_PPS_SYNC_MODE, SCREEN_PPS_SYNC_DELAY, SCREEN_PPS_SYNC_THRESHOLD, SCREEN_PPS_FORCE_SYNC, SCREEN_PPS_EXIT, SCREEN_PPS_MAX } menu_pps_screen;
 
 // Possible baudrate values
@@ -105,6 +106,7 @@ static uint32_t     last_menu_change    = 0;
 
 static bool         auto_save_pwm_done  = false;
 static bool         auto_sync_pps_done  = false;
+static bool         cal_confirm         = false;
 
 #define TREND_SCREEN_SIZE   40
 #define TREND_MAX_SIZE      (159*TREND_MAX_H_SCALE + TREND_SCREEN_SIZE) // Max trend duration: 2:50:16
@@ -264,6 +266,13 @@ void on_config_changed()
 }
 
 static void menu_force_redraw() { refresh_screen = true; }
+
+void menu_resume()
+{
+    last_encoder_value = TIM3->CNT / 2;
+    LCD_Clear();
+    menu_force_redraw();
+}
 
 void init_trend_values()
 {
@@ -645,20 +654,29 @@ static void menu_draw()
                     snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%ld", TIM1->CCR2);
                     LCD_Puts(0, 1, screen_buffer);
                     break;
-                case SCREEN_PPB_OCXO_MODEL:
-                    LCD_Puts(1, 0, menu_level == 1 ? "OCXO:":"OCXO?");
-                    switch(ocxo_model)
-                    {
-                        case OCXO_MODEL_ISOTEMP:
-                            LCD_Puts(0, 1, "ISOTEMP");
-                            break;
-                        case OCXO_MODEL_OX256B:
-                            LCD_Puts(0, 1, "OX256B");
-                            break;
-                        default:
-                        case OCXO_MODEL_UNKNOWN:
-                            LCD_Puts(0, 1, "Unknown");
-                            break;
+                case SCREEN_PPB_CALIBRATE:
+                    if(menu_level == 2)
+                    {   // Confirm before starting: the outputs are off frequency while it runs
+                        LCD_Puts(1, 0, "Calib.");
+                        LCD_Puts(0, 1, cal_confirm ? "Start? Y" : "Start? N");
+                    }
+                    else
+                    {   // Stored gain and zero point, one after the other
+                        LCD_Puts(1, 0, "Calib.?");
+                        if(ee_storage.cal_gain == CAL_GAIN_UNSET)
+                        {
+                            LCD_Puts(0, 1, "None");
+                        }
+                        else if((HAL_GetTick() / 2000) % 2 == 0)
+                        {
+                            snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "K.%05lu", ee_storage.cal_gain / 10);
+                            LCD_Puts(0, 1, screen_buffer);
+                        }
+                        else
+                        {
+                            snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "Z %u", ee_storage.cal_zero);
+                            LCD_Puts(0, 1, screen_buffer);
+                        }
                     }
                     break;
                 case SCREEN_PPB_WARMUP_TIME:
@@ -1167,13 +1185,9 @@ void menu_run()
         {   // Sub-sub menu for PPB screen
             switch(current_menu_ppb_screen)
             {
-                case SCREEN_PPB_OCXO_MODEL:
-                    { // Update model
-                    ocxo_model =  (ocxo_model + encoder_increment) % (OCXO_MODEL_UNKNOWN+1);
-                    if(ocxo_model > OCXO_MODEL_UNKNOWN) ocxo_model = OCXO_MODEL_UNKNOWN;
-                    LCD_Clear();
+                case SCREEN_PPB_CALIBRATE:
+                    cal_confirm = !cal_confirm;
                     menu_force_redraw();
-                    }
                     break;
                 case SCREEN_PPB_WARMUP_TIME:
                     { // Update ppb lock threshold
@@ -1440,7 +1454,10 @@ void menu_run()
                 case SCREEN_PPB:
                     switch(current_menu_ppb_screen)
                     {
-                        case SCREEN_PPB_OCXO_MODEL:
+                        case SCREEN_PPB_CALIBRATE:
+                            cal_confirm = false;
+                            menu_level = 2;
+                            break;
                         case SCREEN_PPB_WARMUP_TIME:
                         case SCREEN_PPB_ALGO:
                         case SCREEN_PPB_CORRECTION_FACTOR:
@@ -1547,14 +1564,10 @@ void menu_run()
         } else  if (menu_level == 2 && current_menu_screen == SCREEN_PPB){
             switch(current_menu_ppb_screen)
             {
-                case SCREEN_PPB_OCXO_MODEL:
-                    if(ee_storage.ocxo_model != ocxo_model)
-                    {   // Save changes
-                        ee_storage.ocxo_model = ocxo_model;
-                        // Alsa change warmup time accordingly
-                        warmup_time_seconds = get_default_warmup_time(ocxo_model);
-                        ee_storage.warmup_time_seconds = warmup_time_seconds;
-                        on_config_changed();
+                case SCREEN_PPB_CALIBRATE:
+                    if(cal_confirm)
+                    {
+                        cal_start_from_menu();
                     }
                     break;
                 case SCREEN_PPB_WARMUP_TIME:
@@ -1753,7 +1766,7 @@ void menu_run()
             // Save PWM if requested
             bool did_pwm = false;
             bool did_pps = false;
-            if(pwm_auto_save && !auto_save_pwm_done)
+            if(pwm_auto_save && !auto_save_pwm_done && !pwm_hold && !cal_busy())
             {
                 ee_storage.pwm = TIM1->CCR2;
                 on_config_changed();

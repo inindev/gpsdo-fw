@@ -46,6 +46,7 @@
 #include "gps.h"
 #include "int.h"
 #include "main.h"
+#include "pccmd.h"
 #include "usart.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -111,32 +112,6 @@ static uint32_t crc32_update(uint32_t crc, const uint8_t* data, uint32_t len)
 static uint32_t read_u32(const uint8_t* p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-// Sends "\r\n$<body>*hh\r\n" to the PC, body formatted like printf
-static void fwu_reply(const char* format, ...)
-{
-    char body[40];
-    va_list args;
-    va_start(args, format);
-    int len = vsnprintf(body, sizeof(body), format, args);
-    va_end(args);
-    if (len < 0 || (size_t)len >= sizeof(body)) {
-        return;
-    }
-
-    uint8_t checksum = 0;
-    for (int i = 0; i < len; i++) {
-        checksum ^= (uint8_t)body[i];
-    }
-
-    // The PC-bound forwarding buffer may still be in use by the previous transmission
-    while (huart2.gState != HAL_UART_STATE_READY)
-        ;
-    int out_len = snprintf((char*)gps_send_buf, GPS_FORWARD_BUFFER_SIZE, "\r\n$%s*%02X\r\n", body, checksum);
-    if (out_len > 0) {
-        HAL_UART_Transmit_DMA(&huart2, gps_send_buf, out_len);
-    }
 }
 
 static bool flash_is_blank(uint32_t address, uint32_t size)
@@ -307,12 +282,12 @@ static void fwu_start(void)
 {
     uint32_t max = fwu_max_image_size();
     if (max == 0) {
-        fwu_reply("PGDOU,ERR,NOSPACE");
+        pc_reply("PGDOU,ERR,NOSPACE");
         return;
     }
     uint32_t staging = FLASH_BASE + fwu_flash_kb() * 1024u / 2u;
     if (image_size < 8 || image_size > max) {
-        fwu_reply("PGDOU,ERR,SIZE");
+        pc_reply("PGDOU,ERR,SIZE");
         return;
     }
 
@@ -329,12 +304,12 @@ static void fwu_start(void)
     HAL_FLASH_Unlock();
     uint32_t erase_size = (image_size + FWU_ERASE_STEP - 1) & ~(uint32_t)(FWU_ERASE_STEP - 1);
     if (!fwu_erase(staging_base, erase_size)) {
-        fwu_reply("PGDOU,ERR,FLASH");
+        pc_reply("PGDOU,ERR,FLASH");
         fwu_stop();
         return;
     }
     last_frame_ms = HAL_GetTick();
-    fwu_reply("PGDOU,READY,%d", FWU_BLOCK_MAX);
+    pc_reply("PGDOU,READY,%d", FWU_BLOCK_MAX);
 }
 
 // Value of a hex digit, or -1
@@ -358,7 +333,7 @@ static void fwu_info_byte(uint8_t c)
     }
     if (info_pos == sizeof(fwu_info_query) - 1) {
         if (c == '\r' || c == '\n') {
-            fwu_reply("PGDOU,INFO,%lu,%lu", fwu_max_image_size(), fwu_flash_kb());
+            pc_reply("PGDOU,INFO,%lu,%lu", fwu_max_image_size(), fwu_flash_kb());
         }
         info_pos = 0;
         return;
@@ -446,7 +421,7 @@ static void fwu_frame(uint16_t len)
 {
     const uint8_t* body = frame_buf + 1;    // type, offset, length, data
     if (crc32_update(0, body, FWU_FRAME_HEADER_SIZE - 1 + len) != read_u32(frame_buf + FWU_FRAME_HEADER_SIZE + len)) {
-        fwu_reply("PGDOU,NAK,%lu,CRC", received);
+        pc_reply("PGDOU,NAK,%lu,CRC", received);
         return;
     }
     last_frame_ms = HAL_GetTick();
@@ -460,41 +435,41 @@ static void fwu_frame(uint16_t len)
             if (len > 0 && offset + len == received
                 && memcmp((const void*)(staging_base + offset), data, len) == 0) {
                 // The last block again because our answer was lost: already written
-                fwu_reply("PGDOU,ACK,%lu", offset);
+                pc_reply("PGDOU,ACK,%lu", offset);
             } else if (offset != received) {
-                fwu_reply("PGDOU,NAK,%lu,SEQ", received);
+                pc_reply("PGDOU,NAK,%lu,SEQ", received);
             } else if (len == 0 || offset + len > image_size || ((len & 1u) && offset + len != image_size)) {
-                fwu_reply("PGDOU,NAK,%lu,LEN", received);
+                pc_reply("PGDOU,NAK,%lu,LEN", received);
             } else if (!fwu_program(staging_base + offset, data, len)) {
                 // Written flash can't be written again without erasing: start over
-                fwu_reply("PGDOU,ERR,FLASH");
+                pc_reply("PGDOU,ERR,FLASH");
                 fwu_stop();
             } else {
                 received += len;
-                fwu_reply("PGDOU,ACK,%lu", offset);
+                pc_reply("PGDOU,ACK,%lu", offset);
             }
             break;
         case 'C':
             if (received != image_size) {
-                fwu_reply("PGDOU,ERR,SIZE");
+                pc_reply("PGDOU,ERR,SIZE");
                 fwu_stop();
             } else if (crc32_update(0, (const uint8_t*)staging_base, image_size) != image_crc) {
-                fwu_reply("PGDOU,ERR,CRC");
+                pc_reply("PGDOU,ERR,CRC");
                 fwu_stop();
             } else if (!fwu_image_looks_valid()) {
-                fwu_reply("PGDOU,ERR,IMAGE");
+                pc_reply("PGDOU,ERR,IMAGE");
                 fwu_stop();
             } else {
-                fwu_reply("PGDOU,DONE");
+                pc_reply("PGDOU,DONE");
                 fwu_install();
             }
             break;
         case 'X':
-            fwu_reply("PGDOU,ABORTED");
+            pc_reply("PGDOU,ABORTED");
             fwu_stop();
             break;
         default:
-            fwu_reply("PGDOU,NAK,%lu,TYPE", received);
+            pc_reply("PGDOU,NAK,%lu,TYPE", received);
             break;
     }
 }
@@ -512,7 +487,7 @@ static void fwu_frame_byte(uint8_t c)
     uint16_t len = frame_buf[6] | (frame_buf[7] << 8);
     if (len > FWU_BLOCK_MAX) {
         frame_len = 0;
-        fwu_reply("PGDOU,NAK,%lu,LEN", received);
+        pc_reply("PGDOU,NAK,%lu,LEN", received);
         return;
     }
     if (frame_len == FWU_FRAME_HEADER_SIZE + len + FWU_FRAME_CRC_SIZE) {
@@ -537,6 +512,7 @@ bool fwu_comm_rx(uint8_t c)
     // watched for the info query and the start command
     fwu_info_byte(c);
     fwu_cmd_byte(c);
+    pc_cmd_byte(c);
     return false;
 }
 
@@ -550,7 +526,7 @@ bool fwu_run(void)
         frame_len = 0;      // incomplete frame: the host sends it again
     }
     if (now - last_frame_ms > FWU_IDLE_TIMEOUT_MS) {
-        fwu_reply("PGDOU,ERR,TIMEOUT");
+        pc_reply("PGDOU,ERR,TIMEOUT");
         fwu_stop();
         return false;
     }

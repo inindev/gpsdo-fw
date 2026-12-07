@@ -9,6 +9,7 @@
 
 extern char     gps_time[];
 extern char     gps_date[];
+extern uint32_t gps_utc_date;   // YYMMDD, UTC
 extern char     gps_latitude[];
 extern char     gps_longitude[];
 extern char     gps_n_s[];

@@ -13,7 +13,7 @@ question. Each modification is at your own risk: check your own unit before chan
 - [Known problems](#known-problems)
 - [Things to try](#things-to-try)
 - [Firmware versions and forks](#firmware-versions-and-forks)
-- [Open questions](#open-questions)
+- [Not yet reported](#not-yet-reported)
 - [Datasheets](#datasheets)
 
 ## Hardware
@@ -149,14 +149,14 @@ minutes [#35](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg56
 | [ESS-1/gpsdo-fw](https://github.com/ESS-1/gpsdo-fw) | EU1's fork of fredzo's firmware and the base of this repository, v0.1.17 to v0.1.22 (February to July 2026): open-drain PWM, `AutoSave` and `NoAutoSave` variants, NMEA validation and error counters, larger UART buffers and DMA, separate baud rates for the GPS and PC ports, custom `$PGDOx` frames, the `Eric-H+` algorithm, the date fix, and a fix for losing GPS communication after a baud rate change (see its release notes). |
 | [aleiei/gpsdo-fw](https://github.com/aleiei/gpsdo-fw) | Another fork of fredzo's firmware, v0.1.17 (April 2026) [#872](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6247547/#msg6247547). One user reported the LCD going blank with it [#874](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6247817/#msg6247817). |
 
-## Open questions
+## Not yet reported
 
-- Is the open-drain PWM with a 5 V pull-up confirmed on all board versions? It matters for the tuning range
+- The open-drain PWM with a 5 V pull-up has not been confirmed on every board version. It matters for the tuning range
   [#838](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6191267/#msg6191267) [#862](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6210531/#msg6210531).
-- What are the tuning range (ppm per volt) and output level of the OX256B and OSC5A2B02? EU1 asked for
+- The tuning range (ppm per volt) and output level of the OX256B and OSC5A2B02 have not been measured. EU1 asked for
   measurements [#868](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6238353/#msg6238353).
-- Does the NEO-M9N setting work with a genuine NEO-M9N? Not reported as tested [#901](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6266062/#msg6266062).
-- What are the values of R5, R6 and C11 for a clean output with the ISOTEMP OCXO [#665](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6019515/#msg6019515)?
+- The NEO-M9N setting has not been reported as tested with a genuine NEO-M9N [#901](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6266062/#msg6266062).
+- The values of R5, R6 and C11 that give a clean output with the ISOTEMP OCXO have not been reported [#665](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/msg6019515/#msg6019515).
 
 ## Datasheets
 

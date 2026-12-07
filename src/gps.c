@@ -7,6 +7,7 @@
 #include "eeprom.h"
 #include "frequency.h"
 #include "fwupdate.h"
+#include "cal.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -20,6 +21,7 @@
 
 char     gps_line[MAX_GPS_LINE];
 char     gps_time[9]      = { '\0' };
+uint32_t gps_utc_date     = 0;   // YYMMDD from the last RMC sentence, UTC
 char     gps_date[9]      = { ' ', ' ', '/', ' ', ' ', '/', ' ', ' ', '\0' };
 char     gps_latitude[9]  = { '\0' };
 char     gps_longitude[9] = { '\0' };
@@ -306,6 +308,27 @@ void gps_start_it()
     gps_start_comm_rx();
 }
 
+// Decimal number as NMEA sends it ([-]digits[.digits]). Replaces atof, whose strtod pulls in
+// the C library's stdio, locale and malloc and costs about 700 bytes of RAM.
+static double gps_parse_decimal(const char* s)
+{
+    double value = 0, scale = 1;
+    bool   negative = (*s == '-');
+    if (*s == '-' || *s == '+') {
+        s++;
+    }
+    for (; *s >= '0' && *s <= '9'; s++) {
+        value = value * 10 + (*s - '0');
+    }
+    if (*s == '.') {
+        for (s++; *s >= '0' && *s <= '9'; s++) {
+            value = value * 10 + (*s - '0');
+            scale *= 10;
+        }
+    }
+    return (negative ? -value : value) / scale;
+}
+
 static double gps_parse_coordinate(char* nmea_string, char* coord_string, size_t size)
 {
     double result = 0;
@@ -335,7 +358,7 @@ static double gps_parse_coordinate(char* nmea_string, char* coord_string, size_t
             int buff_len = len-(dot_position-2);
             strncpy(gps_buffer, nmea_string+(dot_position-2),buff_len);
             gps_buffer[buff_len] = 0; // Terminate string
-            double mins = atof(gps_buffer);
+            double mins = gps_parse_decimal(gps_buffer);
             buff_len = dot_position-2;
             strncpy(gps_buffer, nmea_string, buff_len);
             gps_buffer[buff_len] = 0; // Terminate string
@@ -484,10 +507,10 @@ static void gps_parse(char* line)
             }
 
             pch = strsep(&line, ","); // MSL Elevation
-            gps_msl_altitude = pch != NULL ? atof(pch) : 0.0;
+            gps_msl_altitude = pch != NULL ? gps_parse_decimal(pch) : 0.0;
             strsep(&line, ","); // Unit
             pch = strsep(&line, ","); // Geoid Separation
-            gps_geoid_separation = pch != NULL ? atof(pch) : 0.0;
+            gps_geoid_separation = pch != NULL ? gps_parse_decimal(pch) : 0.0;
             // strsep(&line, ","); // Unit
 
             gga_frames++;
@@ -509,6 +532,8 @@ static void gps_parse(char* line)
 
         if(pch!=NULL && strlen(pch)>=6)
         {   // Ignore empty dates
+            gps_utc_date = (uint32_t)((pch[4] - '0') * 100000 + (pch[5] - '0') * 10000 + (pch[2] - '0') * 1000
+                                      + (pch[3] - '0') * 100 + (pch[0] - '0') * 10 + (pch[1] - '0'));
             char day0;
             char day1;
             char month0;
@@ -737,7 +762,7 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
         return false;
     }
 
-    char device_state = frequency_adjustment_allowed() ? '+' : 'W';
+    char device_state = cal_running() ? 'C' : frequency_adjustment_allowed() ? '+' : 'W';
     char gps_state    = gps_lock_status ? '+' : 'N';
 
     // Format $PGDOS frame

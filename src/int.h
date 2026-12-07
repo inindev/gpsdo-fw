@@ -14,6 +14,7 @@
 #define PPS_SYNC_THRESHOLD_STEP     100
 
 extern volatile bool     allow_adjustment;
+extern volatile bool     pwm_hold;          // PWM set over the PC port: no correction
 extern volatile uint32_t frequency;
 extern volatile uint32_t num_samples;
 extern volatile uint32_t device_uptime;
@@ -39,9 +40,10 @@ extern volatile bool     gps_lock_status;
 extern          bool     ppb_lock_status;
 
 // For correction algorithms
-// OCXO models
-typedef enum { OCXO_MODEL_ISOTEMP, OCXO_MODEL_OX256B, OCXO_MODEL_UNKNOWN } ocxo_model_type;
-extern ocxo_model_type ocxo_model;
+// Seconds after power-on before the correction starts
+#define DEFAULT_WARMUP_SECONDS 100
+// PWM until one is saved (by a calibration, PWM auto-save or the PWM screen)
+#define DEFAULT_START_PWM      32000
 // Correction algorithms
 typedef enum { CORRECTION_ALGO_DANKAR, CORRECTION_ALGO_FREDZO, CORRECTION_ALGO_ERIC_H, CORRECTION_ALGO_ERIC_H_PLUS } correction_algo_type;
 extern correction_algo_type correction_algorithm;
@@ -54,6 +56,6 @@ uint32_t get_default_correction_factor(correction_algo_type algo);
 
 uint32_t increment_correction_factor_value(correction_algo_type algo, uint32_t value, int increment);
 
-uint32_t get_default_warmup_time(ocxo_model_type model);
+uint32_t get_default_warmup_time();
 
 #endif

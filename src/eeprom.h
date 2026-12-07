@@ -24,12 +24,19 @@ typedef struct
     uint8_t  gps_date_format;
     uint8_t  gps_model;
     uint32_t ppb_lock_threshold;
-    uint8_t  ocxo_model;
+    uint8_t  ocxo_model;            // unused since the OCXO calibration: kept so older settings load
     uint8_t  correction_algorithm;
     uint32_t correction_factor;
     uint32_t warmup_time_seconds;
     uint32_t comm_baudrate;
     uint8_t  gps_comm_send_pgdox;
+    // OCXO calibration (cal.c); all 0xFF when there is none
+    uint8_t  cal_checks;
+    uint16_t cal_zero;
+    uint16_t cal_delta;
+    uint16_t cal_resid;             // largest residual, ppb/100
+    uint32_t cal_gain;              // ppb x 1e-6 per PWM step
+    uint32_t cal_date;              // YYMMDD, UTC
 } ee_storage_t;
 
 extern ee_storage_t ee_storage;

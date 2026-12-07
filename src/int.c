@@ -3,10 +3,12 @@
 #include "frequency.h"
 #include "tim.h"
 #include "menu.h"
+#include "cal.h"
 #include <stdlib.h>
 #include <string.h>
 
 volatile bool     allow_adjustment = false;
+volatile bool     pwm_hold         = false;
 volatile uint32_t previous_capture = 0;
 volatile uint32_t frequency        = 0;
 volatile uint32_t capture          = 0;
@@ -48,7 +50,6 @@ const char spinner[]   = "\1\2\3";
 uint8_t    pps_spinner = 0;
 
 // For default PWM value
-ocxo_model_type  ocxo_model = OCXO_MODEL_UNKNOWN;
 // For correction algorythms
 correction_algo_type  correction_algorithm = CORRECTION_ALGO_FREDZO;
 uint32_t              correction_factor = 1;
@@ -268,8 +269,10 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
 
             int32_t current_error = frequency_get_error();
 
-            if (allow_adjustment) 
-            {   // No correction during warmup
+            cal_pps(frequency);
+
+            if (allow_adjustment && !pwm_hold && !cal_busy())
+            {   // No correction during warmup, nor while the PWM is held
 
                 // Choose from 4 correction algorithms :
                 // - Dankar (original code from Dankar + added correction factor defaulted to values that match the original code)
@@ -388,16 +391,7 @@ uint32_t increment_correction_factor_value(correction_algo_type algo, uint32_t v
     return new_factor;
 }
 
-uint32_t get_default_warmup_time(ocxo_model_type model)
+uint32_t get_default_warmup_time()
 {
-    switch(model)
-    {
-        case OCXO_MODEL_OX256B:
-            return 100;
-            break;
-        default:
-        case OCXO_MODEL_ISOTEMP:
-            return 70;
-            break;
-    }
+    return DEFAULT_WARMUP_SECONDS;
 }

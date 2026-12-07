@@ -3,6 +3,7 @@
 #include "eeprom.h"
 #include "frequency.h"
 #include "fwupdate.h"
+#include "cal.h"
 #include "gps.h"
 #include "menu.h"
 #include "int.h"
@@ -65,31 +66,9 @@ void gpsdo(void)
 
     EE_Init(&ee_storage, sizeof(ee_storage_t));
     EE_Read();
-    // Read OCXO model first since we'll use it to choose PWM starting point
-    if (ee_storage.ocxo_model == 0xff) {
-        ee_storage.ocxo_model = OCXO_MODEL_UNKNOWN;
-    }
-    ocxo_model = ee_storage.ocxo_model;
-    uint16_t startingPwm;
-    if (ee_storage.pwm == 0xffff) {
-        // Pwm not initialized choose starting point based on OCXO model
-        switch(ocxo_model)
-        {
-            case OCXO_MODEL_OX256B:
-                startingPwm = 38000; // about 2.5V - several of the OX256B units I have show zero error at this control voltage
-                break;
-            case OCXO_MODEL_ISOTEMP:
-            case OCXO_MODEL_UNKNOWN:
-            default:
-                startingPwm = 32000; // about 2V - typical center value of OCXO control voltage
-                break;
-        }
-    }
-    else {
-        // Use value stored in eeprom as a starting point
-        startingPwm = ee_storage.pwm;
-    }
-    TIM1->CCR2 = startingPwm;
+    // Start from the saved PWM: the calibrated zero point, or one saved by PWM auto-save or the
+    // PWM screen
+    TIM1->CCR2 = ee_storage.pwm == 0xffff ? DEFAULT_START_PWM : ee_storage.pwm;
     if (ee_storage.contrast > 100) {
         ee_storage.contrast = 80;
     }
@@ -166,7 +145,7 @@ void gpsdo(void)
     ee_storage.correction_factor = increment_correction_factor_value(correction_algorithm, ee_storage.correction_factor, 0);
     correction_factor = ee_storage.correction_factor;
     // Warmup time
-    ee_storage.warmup_time_seconds = ee_value_or_default(ee_storage.warmup_time_seconds, 0, 1000, get_default_warmup_time(ocxo_model));
+    ee_storage.warmup_time_seconds = ee_value_or_default(ee_storage.warmup_time_seconds, 0, 1000, get_default_warmup_time());
     warmup_time_seconds = ee_storage.warmup_time_seconds;
     // PC communication port baud rate
     if (ee_storage.comm_baudrate == 0xffffffff) {
@@ -216,7 +195,10 @@ void gpsdo(void)
         }
         
         gps_read();
-        if (!fwu_run()) {   // a firmware update has the screen while it runs
+        // A firmware update or a calibration has the screen while it runs
+        bool screen_taken = fwu_run();
+        screen_taken      = cal_run() || screen_taken;
+        if (!screen_taken) {
             menu_run();
         }
     }

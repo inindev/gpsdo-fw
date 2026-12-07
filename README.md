@@ -18,9 +18,9 @@ This PWM value will then be used on the next boot as a startup value.
 
 The current PWM value can also be manually applied to the settings by going to `PWM` menu and press the encoder twice (a message will be shown after the first press).
 
-Before first use, set the `OCXO model` in the `PPB` menu to match the oscillator fitted in your unit, and check the [Troubleshooting section](#troubleshooting), in particular the [OCXO wiring issue](#flickering-screen--impossible-to-get-the-gpsdo-to-lock).
+Before first use, check the [Troubleshooting section](#troubleshooting), in particular the [OCXO wiring issue](#flickering-screen--impossible-to-get-the-gpsdo-to-lock).
 
-The [original manual](./doc/gpsdo-documentation.pdf) for the device talks about running the device without a GPS antenna after calibration, but I would advise against that since the oscillator seems sensitive to both ambient temperature, vibrations and orientation. Best results will be had when the GPS antenna is connected at all times.
+Keep the GPS antenna connected at all times. The [original manual](./doc/gpsdo-documentation.pdf) describes running the device without an antenna after calibration, but the OCXO is sensitive to ambient temperature, vibration and orientation, and without the GPS nothing corrects its drift.
 
 ### Menu system
 
@@ -44,8 +44,8 @@ Here is the menu tree :
   - `Error`: the last measured frequency error (in Hz)
   - `Correction`: the last correction applied to PWM value
   - `PWM`: the current PWM value
-  - `OCXO model`: press to set the OCXO model installed on your GPSDO to ISOTEMP or OX256B (this will adjust warmup time and default PWM value: 70 s and 32000 for ISOTEMP, 100 s and 38000 for OX256B; the default PWM value is only used until a PWM value has been stored)
-  - `Warm-up duration`: press to set the warmup duration in seconds (time to wait after boot to let the OCXO warm-up before starting PWM correction)
+  - `Calib.`: shows the stored OCXO calibration (gain and zero point); press to run a new one. A GPSDO that has never been calibrated calibrates itself once it has run for 30 minutes and held a GPS fix for 10. See [OCXO calibration](./doc/ocxo-calibration.md).
+  - `Warm-up duration`: press to set the warmup duration in seconds (time to wait after boot to let the OCXO warm-up before starting PWM correction; 100 s by default)
   - `Algorithm selection`: press to select the algorithm used to adjust PWM value; there are 4 available algorithms:
       - `Eric-H`: Based on ppm value rather than frequency error (uses 128s rolling average rather than instant values)
       - `Eric-H+`(default): Eric-H algorithm modified for control loop overshoot suppression
@@ -192,7 +192,7 @@ pyocd load $OPTS --erase chip build/MinSizeRel-AutoSave/gpsdo-1.0.0-AutoSave.elf
 ```
 To program a `.bin` file instead, add `--base-address 0x08000000`. Use the same option to restore a backup.
 
-A chip erase also erases the stored settings. After the first boot, set the `OCXO model` again in the `PPB` menu.
+A chip erase also erases the stored settings, the OCXO calibration included: the GPSDO calibrates itself again once it has run for 30 minutes and held a GPS fix for 10.
 
 #### Updating over the serial port
 
@@ -221,9 +221,7 @@ It's generally not a good idea to change the baudrate of the GPS module since AT
 #### Flickering screen / impossible to get the GPSDO to lock
 Later versions of the GPSDO come with a different OCXO than the original ISOTEMP model. This new OCXO, a Bowei OX256B-T-LU-V-10M ([series datasheet](./doc/OX25X.pdf); the exact model is not listed in it), has a weaker output signal than the ISOTEMP. This weaker signal is not strong enough to drive the bluepill OSCin input through the onboard quartz like the ISOTEMP does.
 
-The good news is that it should not need to do so if the wiring of the GPSDO had been done correctly!...
-
-So far, all produced GPSDO units have been reported to have a wrong connection below the bluepill board, sending the OCXO output to PIN6 (OSCout) rather than PIN5 (OSCin). This can easily be fixed by resoldering the red wire to the other pin of the quartz (on C13 side) like shown below.
+It doesn't have to: the OCXO is meant to drive OSCin directly. But every unit reported on the forum has a wiring error below the bluepill board that sends the OCXO output to PIN6 (OSCout) rather than PIN5 (OSCin). Fix it by resoldering the red wire to the other pin of the quartz (on the C13 side), as shown below.
 
 Wrong pin:
 ![Wrong pin](./doc/gpsdo-wrong-pin.jpg)
@@ -232,7 +230,7 @@ Wrong pin:
 Fix:
 ![Fixed pin](./doc/gpsdo-fix-pin.jpg)
 
-This wrong wiring does not seem to have an impact on GPSDOs with ISOTEMP OCXO installed, that might explain why it has not been detected at design time.
+With the ISOTEMP OCXO the wiring error has no visible effect, because its stronger signal still reaches OSCin through the quartz.
 
 Some users also remove the bluepill's own crystal and its two loading capacitors, since the firmware expects an external clock on OSCin and does not use the crystal.
 
@@ -240,7 +238,7 @@ Some users also remove the bluepill's own crystal and its two loading capacitors
 Some units only start correctly after pressing the reset button on the bluepill board, sometimes several times. If the screen stays blank, first try switching off for a few seconds and on again; if the time and satellite count still don't appear, press the bluepill reset button.
 
 #### PWM stuck at 65535 and PPB not reaching zero
-If the PWM value climbs to its maximum (65535) and the PPB value stays far from zero (several hundred PPB has been reported), the OCXO cannot be tuned to 10 MHz within the available control voltage range. This has been reported with the OX256B OCXO. Check that the `OCXO model` setting matches your oscillator. This firmware drives the PWM output in open-drain mode, which already gives a wider tuning voltage range than earlier firmware versions; if the PWM is still stuck, the OCXO is probably out of its tuning range and users have fixed it by replacing the OCXO. See the [hardware notes](./doc/eevblog-notes.md#pwm-stuck-at-maximum) for details.
+If the PWM value climbs to its maximum (65535) and the PPB value stays far from zero (several hundred PPB has been reported), the OCXO cannot be tuned to 10 MHz within the available control voltage range. This has been reported with the OX256B OCXO. An [OCXO calibration](./doc/ocxo-calibration.md) reports it as `Out of tuning range`. This firmware drives the PWM output in open-drain mode, which already gives a wider tuning voltage range than earlier firmware versions; if the PWM is still stuck, the OCXO is probably out of its tuning range and users have fixed it by replacing the OCXO. See the [hardware notes](./doc/eevblog-notes.md#pwm-stuck-at-maximum) for details.
 
 #### More hardware issues and modifications
 Findings from the [EEVblog forum thread](https://www.eevblog.com/forum/testgear/10mhz-gpsdo-by-bh3sap/) about this GPSDO (partial schematics, output waveform and power supply modifications, GPS module options and other firmware forks) are collected in [doc/eevblog-notes.md](./doc/eevblog-notes.md).
@@ -268,11 +266,11 @@ The dedicated `PPS` menu allows monitoring the deviation between the MCU control
 
 #### GPS UART Passthrough
 
-A GPS UART passthrough has been added on UART2: pins PA2 (TX) and PA3 (RX) can be used to communicate with the GPS module. This is bidirectional, so the GPS can be used by a computer or configured via manufacturer software.
+UART2, on pins PA2 (TX) and PA3 (RX), is the PC Communication Port. It passes data through to and from the GPS module in both directions, so the GPS can be used by a computer or configured with the manufacturer's software. The device also sends its [`$PGDOx` frames](./doc/NMEA-0183-extention-PGDOx.md) and takes its commands on this port.
 
 ![GPS Passthrough](./doc/gps-passthrough.jpg)
 
-These two pins and ground can be routed to an external header on the backside of the device, and then plugging in a serial to USB converter when needed.
+These two pins and ground can be routed to a header on the back of the device, for a 3.3 V USB-to-serial adapter.
 
 #### GPS Lock and GPSDO Lock Outputs
 
@@ -286,19 +284,17 @@ The bluepill's onboard LED (PC13) also toggles on each GPS PPS pulse.
 
 ### Theory of operation
 
-Most of this is based on reverse engineering the circuit, and which pins certain things were connected to. The base of the device is a [Bluepill board](https://os.mbed.com/users/hudakz/code/STM32F103C8T6_Hello/) with a STM32F103C8T6 MCU (STM32F103CBT6 on some units, often not genuine ST parts). The oscillator is an Isotemp [143-141 OCXO](./doc/OCXO-143-Series.pdf) on earlier units and a Bowei OX256B-T-LU-V-10M ([series datasheet](./doc/OX25X.pdf)) on later ones; both can be trimmed with a DC voltage. The output of the oscillator is buffered by an OPA692 and has an output resistor of 51 Ohms. The GPS differs between models, some have an [ATGM336H](./doc/2501061039_ZHONGKEWEI-ATGM336H-5N31_C90770.pdf) and others a u-blox Neo-6M (perhaps not authentic); both communicate with the Bluepill board through UART3 using the [NMEA protocol](./doc/NMEA_Reference_Manual-Rev2.1-Dec07.pdf). The firmware also has a NEO-M9N setting, which has not been reported as tested. The 1PPS output from the GPS is not buffered, so it has very high output impedance.
+The device is built around a [Bluepill board](https://os.mbed.com/users/hudakz/code/STM32F103C8T6_Hello/) with a STM32F103C8T6 MCU (STM32F103CBT6 on some units, often not genuine ST parts). The oscillator is an Isotemp [143-141 OCXO](./doc/OCXO-143-Series.pdf) on earlier units and a Bowei OX256B-T-LU-V-10M ([series datasheet](./doc/OX25X.pdf)) on later ones; both can be trimmed with a DC voltage. The output of the oscillator is buffered by an OPA692 and has an output resistor of 51 Ohms. The GPS differs between models, some have an [ATGM336H](./doc/2501061039_ZHONGKEWEI-ATGM336H-5N31_C90770.pdf) and others a u-blox Neo-6M (perhaps not authentic); both communicate with the Bluepill board through UART3 using the [NMEA protocol](./doc/NMEA_Reference_Manual-Rev2.1-Dec07.pdf). The firmware also has a NEO-M9N setting, which has not been reported as tested. The 1PPS output from the GPS is not buffered, so it has very high output impedance.
 
 * The OCXO output is connected to OSC_IN on the Bluepill board (through a capacitor and a resistor on the main board). The MCU is configured for an external clock (HSE bypass), so the crystal mounted on the Bluepill is not used. On units with the [wiring error](#flickering-screen--impossible-to-get-the-gpsdo-to-lock), the OCXO is connected to OSC_OUT instead, and only reaches OSC_IN through the crystal.
 * The PPS is connected to the CH1 input on TIM1.
 * The VCO is controlled via PWM from CH2 of TIM1 (PA9, about 1068 Hz: 70 MHz / 65536). The output is open-drain; the main board pulls it up to 5 V (a 560 Ohm pull-up has been reported), and the PWM signal is sent to a couple of low pass filters, giving a DC voltage.
 
-The MCU will PLL the clock up to 70MHz and then TIM1 is setup to count the internal 70MHz clock, while being gated by the PPS pulse from the GPS module. This means that it continually counts how many cycles on the clock passes between each PPS pulse. This is then used to adjust the VCO.
+The MCU's PLL multiplies the 10 MHz OCXO clock up to 70 MHz. TIM1 counts this clock and captures its count at each PPS pulse from the GPS module, so the firmware knows how many clock cycles passed in every second: 70,000,000 when the OCXO is exactly on 10 MHz. One cycle of difference is 14.3 ppb.
 
-The VCO is simply adjusted by the error detected between two pulses. If 70000001 clocks are counted, the VCO voltage will drop a bit and so on. This is really simple, but due to the small adjustments, it will average out over time and it should work out since the counter is always running. If we are running at 70 000 000.01 we will get one more clock every 100 seconds, which will then cause a small adjustment (smallest adjustment possible).
+After the warmup time, the selected algorithm (`Algorithm selection` in the [PPB menu](#ppb-menu)) adjusts the PWM from this error: `Dankar` and `Fredzo` from each second's count, `Eric-H` and `Eric-H+` from the 128-second mean.
 
-It's fairly slow to reach a steady state, and it can probably easily be sped up with a better algorithm.
-
-The displayed PPB error is a long running average. It counts the number of clock ticks over 128 seconds and compares it to the expected (128*SYSCLK)
+The displayed PPB error is the mean over the last 128 seconds: the clock cycles counted in that time compared with the expected 128 × 70,000,000.
 
 ### Building
 
@@ -339,7 +335,7 @@ The draft's notes explain which file to use. Download and test the files from th
 
 ### GPSDO Monitor
 
-GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, a serial terminal, and a firmware updater (see [Updating over the serial port](#updating-over-the-serial-port)). It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-passthrough)) through a 3.3v usb-to-serial adapter.
+GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, a serial terminal, a firmware updater (see [Updating over the serial port](#updating-over-the-serial-port)) and the [OCXO calibration](./doc/ocxo-calibration.md). It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-uart-passthrough)) through a 3.3v usb-to-serial adapter.
 
 **`gpsdo-monitor-x.y.z.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
 
@@ -349,10 +345,4 @@ The page's sources are in `tools/gpsdo-monitor/`: `index.html`, `styles.css` and
 
 ### USB
 
-It would be nice to have NMEA output over USB, and the Bluepill dev board in the GPSDO does have a USB connector. It's however difficult to use since it requires a PLLCLK of 48MHz. But since we use 10MHz as input instead of 8MHz this can't be achieved. It should be possible to run the HSI to the PLL and then run the USB off of that. Then run the HSE directly to the peripherals. But then the timers would be running at 10MHz and that would cause the PWM to be slower, and the measurements to have lower resolution.
-
-### GPS passthrough
-
-Instead of using the USB, I have added GPS passthrough on an unused UART. Pins PA2 (TX) and PA3 (RX) can be used to communicate with the GPS module. This is bidirectional, so the GPS can be used by a computer or configured via manufacturer software.
-
-I ended up routing these two pins and ground to an external header on the backside of the device, and then plugging in a serial to USB converter when needed.
+The bluepill's USB connector is not used. USB needs a 48 MHz clock, which the PLL can't make from the 10 MHz OCXO, and running the PLL from the internal oscillator instead would leave the timers counting at 10 MHz, with coarser measurements and a slower PWM. Connect to the PC Communication Port with a USB-to-serial adapter instead (see [GPS UART Passthrough](#gps-uart-passthrough)).

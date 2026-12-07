@@ -568,6 +568,7 @@ function scheduleRender() {
 function setConnectionStatus(connected, label) {
   window.terminalSetConnectionStatus?.(connected, label);
   window.firmwareSetConnectionStatus?.(connected, label);
+  window.calibrationSetConnectionStatus?.(connected, label);
 }
 
 async function connectSerial() {
@@ -608,6 +609,7 @@ async function readSerialLoop() {
       const text = decoder.decode(result.value, { stream: true });
       window.terminalReceiveText?.(text);
       window.firmwareReceiveText?.(text);
+      window.calibrationReceiveText?.(text);
       feedText(text, false);
     }
   } catch (error) {

@@ -13,6 +13,7 @@
   <script src="terminal.js" defer></script>
   <script src="gnss.js" defer></script>
   <script src="firmware.js" defer></script>
+  <script src="calibration.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -50,6 +51,10 @@
           <button id="firmwareOpenBtn" class="menu-item" type="button" role="menuitem" disabled>
             <span>Update firmware…</span>
             <span id="firmwareMenuHint" class="menu-hint">Connect a GPSDO first</span>
+          </button>
+          <button id="calOpenBtn" class="menu-item" type="button" role="menuitem" disabled>
+            <span>Calibrate OCXO…</span>
+            <span id="calMenuHint" class="menu-hint">Connect a GPSDO first</span>
           </button>
         </div>
       </div>
@@ -390,6 +395,80 @@
       </p>
 
       <pre id="firmwareLog" aria-label="Update log"></pre>
+    </div>
+  </dialog>
+
+  <!-- Opened from Calibrate OCXO in the tools (gear) menu. Shows the stored calibration, runs a
+       new one with its progress and charts, and lets the user save or discard the result. The
+       calibration runs in the GPSDO: closing the dialog doesn't stop it, and reopening it picks
+       the run up again. See doc/ocxo-calibration.md. -->
+  <dialog id="calDialog" class="firmware-dialog cal-dialog" aria-labelledby="calDialogTitle">
+    <div class="dialog-header">
+      <div>
+        <h2 id="calDialogTitle">Calibrate OCXO</h2>
+        <div class="subtitle">Measure how the OCXO's frequency follows the PWM: its gain and zero point</div>
+      </div>
+      <button id="calCloseBtn" class="dialog-close" type="button" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="dialog-body">
+      <section class="cal-section">
+        <h3>Stored calibration</h3>
+        <p id="calStored" class="muted">Asking the GPSDO…</p>
+      </section>
+
+      <section class="cal-section">
+        <h3>Run</h3>
+        <p class="muted">
+          About 21 minutes. Run it at least 30 minutes after power-on, with 7 or more satellites. While it
+          runs, the 10 MHz and PPS outputs are not disciplined and are off by up to about 50 ppb.
+        </p>
+        <div class="send-row">
+          <div class="button-row">
+            <button id="calStartBtn" class="primary" type="button" disabled>Start</button>
+            <button id="calCancelBtn" type="button" disabled>Cancel</button>
+          </div>
+          <progress id="calProgress" max="1000" value="0"></progress>
+          <strong id="calStatus" class="result neutral">Idle</strong>
+        </div>
+        <div class="cal-chart-wrap">
+          <canvas id="calLiveChart" class="cal-chart" height="320"
+                  aria-label="Frequency error, PWM level and satellites during the calibration"></canvas>
+        </div>
+        <p class="muted cal-legend">
+          <span class="key key-dot"></span> frequency error each second
+          <span class="key key-line"></span> step mean
+          <span class="key key-band"></span> its uncertainty
+          <span class="key key-settle"></span> settling, not used
+        </p>
+      </section>
+
+      <section id="calResultSection" class="cal-section" hidden>
+        <h3>Result</h3>
+        <div class="cal-chart-wrap">
+          <canvas id="calLinChart" class="cal-chart" height="360"
+                  aria-label="Frequency against PWM, with the fitted line and the residuals"></canvas>
+        </div>
+        <p class="muted cal-legend">
+          <span class="key key-point"></span> measured level, with error bar
+          <span class="key key-noisy"></span> level with an error bar over 1 ppb
+          <span class="key key-line"></span> fitted line
+          <span class="key key-band"></span> its uncertainty
+          <span class="key key-stored"></span> stored calibration
+          <span class="key key-zero"></span> residual band (noise)
+        </p>
+        <table class="cal-table">
+          <thead><tr><th></th><th id="calStoredHead">Stored</th><th>New</th><th>Change</th></tr></thead>
+          <tbody id="calResultRows"></tbody>
+        </table>
+        <div id="calAdvice" class="cal-advice"></div>
+        <div id="calDecide" class="button-row cal-decide">
+          <button id="calSaveBtn" class="primary" type="button" disabled>Save</button>
+          <button id="calDiscardBtn" type="button" disabled>Discard</button>
+          <button id="calLongerBtn" type="button" hidden>Run again with longer steps</button>
+        </div>
+      </section>
+      <div id="calTooltip" class="cal-tooltip" hidden></div>
     </div>
   </dialog>
 </body>

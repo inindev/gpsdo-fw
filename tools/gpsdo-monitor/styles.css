@@ -865,3 +865,129 @@ tbody tr:last-child td {
 .dialog-body {
   padding: 16px;
 }
+
+/* OCXO calibration dialog */
+.cal-dialog {
+  width: min(900px, calc(100vw - 32px));
+}
+
+.cal-section + .cal-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.cal-section h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.cal-chart-wrap {
+  position: relative;
+  margin-top: 12px;
+}
+
+.cal-chart {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+#calLiveChart {
+  height: 320px;
+}
+
+#calLinChart {
+  height: 360px;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.key {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: -6px;
+}
+
+.key-dot { width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; }
+.key-line { width: 16px; height: 3px; border-radius: 2px; background: #2563eb; }
+.key-band { width: 16px; height: 10px; background: rgba(37, 99, 235, 0.18); }
+.key-settle { width: 16px; height: 10px; background: rgba(100, 116, 139, 0.14); }
+.key-point { width: 8px; height: 8px; border-radius: 50%; background: #2563eb; }
+.key-noisy { width: 8px; height: 8px; border-radius: 50%; background: #b7791f; }
+.key-stored { width: 16px; height: 0; border-top: 2px dashed #657384; }
+.key-zero { width: 16px; height: 10px; background: rgba(13, 148, 136, 0.16); }
+
+.cal-table {
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-table th,
+.cal-table td {
+  padding: 5px 14px 5px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.cal-table th {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cal-advice {
+  margin-top: 14px;
+}
+
+.cal-advice .advice {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #eef3f8;
+}
+
+.cal-advice .advice + .advice {
+  margin-top: 8px;
+}
+
+.cal-advice .advice.good { background: var(--good-bg); }
+.cal-advice .advice.warn { background: var(--warn-bg); }
+.cal-advice .advice.bad { background: var(--bad-bg); }
+
+.cal-advice .advice strong {
+  display: block;
+}
+
+.cal-advice .advice p {
+  margin: 4px 0 0;
+}
+
+.cal-decide {
+  margin-top: 14px;
+}
+
+.cal-decide[hidden] {
+  display: none;
+}
+
+.cal-tooltip {
+  position: fixed;
+  z-index: 30;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: pre;
+}
