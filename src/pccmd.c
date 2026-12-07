@@ -3,6 +3,8 @@
  *
  *   $PGDOC,PWM,<value>*hh     set and hold the OCXO control PWM until the next restart
  *   $PGDOC,CAL,<args>*hh      OCXO calibration, see cal.c
+ *   $PGDOC,GET*hh, $PGDOC,SET,<name>,<value>*hh, $PGDOC,SAVE*hh
+ *                             settings, see settings.c
  *
  * The firmware update commands ($PGDOC,FWINFO and $PGDOC,FWUPD) are parsed in fwupdate.c.
  * A line with a wrong checksum, too long, or with an unknown command is ignored.
@@ -10,6 +12,7 @@
 
 #include "pccmd.h"
 #include "cal.h"
+#include "settings.h"
 #include "gps.h"
 #include "int.h"
 #include "main.h"
@@ -19,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define PC_LINE_MAX 32      // longest command: "$PGDOC,CAL,START,3600*hh"
+#define PC_LINE_MAX 32      // longest command: "$PGDOC,SET,commbaud,921600*hh" (29)
 
 static char    pc_line[PC_LINE_MAX];
 static uint8_t pc_len = PC_LINE_MAX;     // PC_LINE_MAX: not in a $PGDOC line
@@ -78,6 +81,7 @@ static void pc_command(char* payload)
 {
     static const char pwm_prefix[] = "PGDOC,PWM,";
     static const char cal_prefix[] = "PGDOC,CAL,";
+    static const char set_prefix[] = "PGDOC,SET,";
     uint32_t value;
 
     if (strncmp(payload, pwm_prefix, sizeof(pwm_prefix) - 1) == 0) {
@@ -88,6 +92,12 @@ static void pc_command(char* payload)
         }
     } else if (strncmp(payload, cal_prefix, sizeof(cal_prefix) - 1) == 0) {
         cal_command(payload + sizeof(cal_prefix) - 1);
+    } else if (strncmp(payload, set_prefix, sizeof(set_prefix) - 1) == 0) {
+        settings_set(payload + sizeof(set_prefix) - 1);
+    } else if (strcmp(payload, "PGDOC,GET") == 0) {
+        settings_get();
+    } else if (strcmp(payload, "PGDOC,SAVE") == 0) {
+        settings_save();
     }
 }
 

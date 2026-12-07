@@ -67,6 +67,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/main.c
     src/cal.c
     src/pccmd.c
+    src/settings.c
     src/eeprom.c
     src/frequency.c
     src/fwupdate.c
@@ -126,6 +127,7 @@ add_custom_command(
         ${MONITOR_SOURCE_DIR}/gnss.js
         ${MONITOR_SOURCE_DIR}/firmware.js
         ${MONITOR_SOURCE_DIR}/calibration.js
+        ${MONITOR_SOURCE_DIR}/settings.js
     COMMENT "Generating monitor page: gpsdo-monitor-${PROJECT_VERSION}.html"
 )
 add_custom_target(gpsdo-monitor ALL DEPENDS ${MONITOR_OUTPUT})

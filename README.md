@@ -335,7 +335,7 @@ The draft's notes explain which file to use. Download and test the files from th
 
 ### GPSDO Monitor
 
-GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, a serial terminal, a firmware updater (see [Updating over the serial port](#updating-over-the-serial-port)) and the [OCXO calibration](./doc/ocxo-calibration.md). It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-uart-passthrough)) through a 3.3v usb-to-serial adapter.
+GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, a serial terminal, a firmware updater (see [Updating over the serial port](#updating-over-the-serial-port)), the [OCXO calibration](./doc/ocxo-calibration.md), and a Settings dialog that sets the front panel's settings and saves them in the device. It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-uart-passthrough)) through a 3.3v usb-to-serial adapter.
 
 **`gpsdo-monitor-x.y.z.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
 

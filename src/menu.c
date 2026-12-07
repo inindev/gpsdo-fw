@@ -107,6 +107,7 @@ static uint32_t     last_menu_change    = 0;
 static bool         auto_save_pwm_done  = false;
 static bool         auto_sync_pps_done  = false;
 static bool         cal_confirm         = false;
+static volatile bool settings_changed   = false;   // set over the PC port: redraw
 
 #define TREND_SCREEN_SIZE   40
 #define TREND_MAX_SIZE      (159*TREND_MAX_H_SCALE + TREND_SCREEN_SIZE) // Max trend duration: 2:50:16
@@ -222,6 +223,25 @@ void menu_set_gps_baudrate(uint32_t baudrate)
     }
 }
 
+bool menu_is_baudrate(uint32_t baudrate)
+{
+    return menu_get_baudrate_value(menu_get_baudrate_enum(baudrate)) == baudrate;
+}
+
+bool menu_apply_gps_baudrate(uint32_t baudrate)
+{
+    if (baudrate == gps_baudrate) {
+        return true;
+    }
+    if (gps_change_module_baudrate(baudrate) < 0) {
+        return false;
+    }
+    gps_reconfigure_gps_uart(baudrate);
+    gps_baudrate      = baudrate;
+    gps_baudrate_enum = menu_get_baudrate_enum(baudrate);
+    return true;
+}
+
 void menu_set_comm_baudrate(uint32_t baudrate)
 {
     if(baudrate != comm_baudrate)
@@ -244,7 +264,7 @@ void menu_set_current_menu(uint8_t current_menu)
     }
 }
 
-void save_config()
+bool save_config()
 {
     // Flash erase/program stalls the CPU for tens of ms and TIM1 overflows are lost:
     // discard the next 2 PPS captures (one may be latched during the stall and handled
@@ -255,7 +275,9 @@ void save_config()
         // Display EEPROM write error
         LCD_Puts(0, 1, "EE FAIL!");
         HAL_Delay(250);
+        return false;
     }
+    return true;
 }
 
 void on_config_changed()
@@ -266,6 +288,8 @@ void on_config_changed()
 }
 
 static void menu_force_redraw() { refresh_screen = true; }
+
+void menu_settings_changed() { settings_changed = true; }
 
 void menu_resume()
 {
@@ -352,7 +376,7 @@ static void add_trend_value(uint32_t value)
     }
 }
 
-static uint32_t menu_round_v_scale(uint32_t scale)
+uint32_t menu_round_v_scale(uint32_t scale)
 {
     uint32_t rounded_scale;
     if(scale < TREND_MIN_V_SCALE)
@@ -374,7 +398,7 @@ static uint32_t menu_round_v_scale(uint32_t scale)
     return rounded_scale;
 }
 
-static uint32_t menu_round_h_scale(uint32_t scale)
+uint32_t menu_round_h_scale(uint32_t scale)
 {
     uint32_t rounded_scale = 0;
     if(scale >= TREND_MAX_H_SCALE)
@@ -1007,6 +1031,11 @@ static void menu_draw()
 
 void menu_run()
 {
+    if (settings_changed) {
+        settings_changed = false;
+        LCD_Clear();
+        menu_force_redraw();
+    }
     // Detect rotary encoder value change
     uint32_t new_encoder_value = TIM3->CNT / 2;
     if(new_encoder_value != last_encoder_value)

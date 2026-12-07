@@ -71,7 +71,8 @@ continues a line of the GPS data stream. A command also reaches the GPS module, 
 | `$PGDOC,FWUPD,<size>,<crc>*hh` | `$PGDOU,READY,<block>` or `$PGDOU,ERR,<reason>` | Starts a firmware update: `size` in bytes (decimal), `crc` the CRC-32 of the image (8 hex digits). The data frames that follow are described in `src/fwupdate.c`. The [GPSDO Monitor](../README.md#gpsdo-monitor) page sends updates. |
 | `$PGDOC,PWM,<value>*hh` | `$PGDOU,PWM,<value>` | Sets the OCXO control PWM to `value` (0–65535, decimal) and holds it: until the next restart, the correction algorithm leaves the PWM alone and PWM auto-save is skipped. Nothing is written to the settings. Used to measure the OCXO's tuning. Refused while a calibration runs. |
 
-A command with a wrong checksum or a value out of range gets no answer.
+A command with a wrong checksum gets no answer, nor does a value out of range, except in the
+[settings](#settings) commands.
 
 ### OCXO calibration
 
@@ -98,3 +99,40 @@ gains in ppb × 10⁻⁶ per PWM step (24400 = 0.0244 ppb per step), all decimal
 
 Check bits: 1 = noisy (the gain's uncertainty above 3%), 2 = the gains above and below P0
 differ by more than 20%, 4 = the P0 steps disagreed once and the cycle ran again.
+
+### Settings
+
+The front panel's settings, read and changed from the PC. The [GPSDO Monitor](../README.md#gpsdo-monitor)
+page's Settings dialog uses these commands. Values are decimal.
+
+| Command | Answers | Effect |
+| --- | --- | --- |
+| `$PGDOC,GET*hh` | `SET` for each setting, then `SETEND,<auto-save>` | Reports every setting. `auto-save` is 1 for the `AutoSave` firmware, 0 for `ManualSave`. |
+| `$PGDOC,SET,<name>,<value>*hh` | `SET,<name>,<value>`, or `SETERR,<name>` | Sets one setting at once, with the value rounded as the front panel does, and answers with the value now in use. `SETERR` when the name is unknown, the value out of range, or the GPS module can't use the baud rate. Not written to flash yet. |
+| `$PGDOC,SAVE*hh` | `SAVED`, or `SAVEERR` when writing to flash failed | Writes the settings to flash, in both firmware variants. A new `commbaud` takes effect after this answer, so the answer still comes at the old rate. |
+
+Answers are `$PGDOU,<answer>*hh`.
+
+| Name | Front panel item | Values |
+| --- | --- | --- |
+| `contrast` | Contrast | 0–100 |
+| `boot` | Screen shown at start | 0 Main, 1 Date, 2 Date and time, 3 Trend. The `AutoSave` firmware also sets it to the last of these screens shown. |
+| `datefmt` | GPS: Date Format | 0 `dd/mm/yy`, 1 `mm/dd/yy`, 2 `yy/mm/dd`, 3 `dd.mm.yy`, 4 `yy-mm-dd` |
+| `utcoff` | GPS: Time Zone offset | Hours added to UTC on the display, −14 to 14 |
+| `trendav` | Trend: Auto vertical scale | 0 off, 1 on |
+| `trendah` | Trend: Auto horizontal scale | 0 off, 1 on |
+| `trendv` | Trend: Vertical scale | ppb/100, 70–100000 |
+| `trendh` | Trend: Horizontal scale | Seconds per column: 1, 2, 4, 8, 16, 32 or 64 (others round up to one of these) |
+| `gpsbaud` | GPS: GPS BR | 9600, 19200, 38400, 57600, 115200, 230400, 460800 or 921600; the ATGM336H takes up to 115200. The GPS module is told to change too. |
+| `gpsmodel` | GPS: Model | 0 ATGM336H, 1 NEO-6M, 2 NEO-M9N, 3 Auto. Detection at start replaces it. |
+| `algo` | PPB: Algorithm selection | 0 Dankar, 1 Fredzo, 2 Eric-H, 3 Eric-H+. A new algorithm starts with its default factor. |
+| `factor` | PPB: Correction factor | 1–60 for Dankar and Fredzo, 10–600 for Eric-H and Eric-H+ |
+| `warmup` | PPB: Warm-up duration | Seconds, 0–1000 |
+| `lock` | PPB: PPB Lock Threshold | ppb/100, 0–1000 |
+| `pwmsave` | PPB: PWM auto store | 0 off, 1 on |
+| `ppssync` | PPS: Sync. | 0 off, 1 on |
+| `ppsdelay` | PPS: Delay | Seconds, 1–3600 |
+| `ppsthr` | PPS: Threshold | Clock cycles of 100 ns, 100–1000000 |
+| `ppsauto` | PPB: PPS auto resync | 0 off, 1 on |
+| `commbaud` | GPS: PC BR | As `gpsbaud`, all eight rates |
+| `pgdox` | GPS: $PGDOx | 0 off, 1 on: the `$PGDOS` sentence every second. Answers to commands are always sent. |

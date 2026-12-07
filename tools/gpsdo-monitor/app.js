@@ -569,6 +569,7 @@ function setConnectionStatus(connected, label) {
   window.terminalSetConnectionStatus?.(connected, label);
   window.firmwareSetConnectionStatus?.(connected, label);
   window.calibrationSetConnectionStatus?.(connected, label);
+  window.settingsSetConnectionStatus?.(connected, label);
 }
 
 async function connectSerial() {
@@ -581,49 +582,30 @@ async function connectSerial() {
   try {
     const baudRate = Number(elements.baudInput.value) || 115200;
     state.serialPort = await navigator.serial.requestPort();
-    await state.serialPort.open({ baudRate });
-    state.serialReader = state.serialPort.readable.getReader();
-    state.serialWriter = state.serialPort.writable.getWriter();
-    state.serialActive = true;
-    elements.connectBtn.disabled = true;
-    elements.disconnectBtn.disabled = false;
-    setInputStatus(`Connected @ ${baudRate}`);
-    setConnectionStatus(true, `Connected @ ${baudRate}`);
-    readSerialLoop();
+    await openPort(baudRate);
   } catch (error) {
     setInputStatus(error.name === "NotFoundError" ? "Serial not selected" : "Serial error");
     setConnectionStatus(false, "Not connected");
   }
 }
 
-async function readSerialLoop() {
-  const decoder = new TextDecoder();
-
-  try {
-    while (state.serialActive && state.serialReader !== null) {
-      const result = await state.serialReader.read();
-      if (result.done) {
-        break;
-      }
-
-      const text = decoder.decode(result.value, { stream: true });
-      window.terminalReceiveText?.(text);
-      window.firmwareReceiveText?.(text);
-      window.calibrationReceiveText?.(text);
-      feedText(text, false);
-    }
-  } catch (error) {
-    if (state.serialActive) {
-      setInputStatus("Serial read error");
-      setConnectionStatus(false, "Read error");
-    }
-  } finally {
-    await closeSerial();
-  }
+async function openPort(baudRate) {
+  await state.serialPort.open({ baudRate });
+  state.serialReader = state.serialPort.readable.getReader();
+  state.serialWriter = state.serialPort.writable.getWriter();
+  state.serialActive = true;
+  elements.baudInput.value = baudRate;
+  elements.connectBtn.disabled = true;
+  elements.disconnectBtn.disabled = false;
+  setInputStatus(`Connected @ ${baudRate}`);
+  setConnectionStatus(true, `Connected @ ${baudRate}`);
+  readSerialLoop();
 }
 
-async function closeSerial() {
+// Ends the read loop and lets go of the port, without forgetting it
+async function releasePort() {
   state.serialActive = false;
+  state.serialGeneration = (state.serialGeneration || 0) + 1;
 
   if (state.serialReader !== null) {
     try {
@@ -654,8 +636,43 @@ async function closeSerial() {
     } catch (error) {
       // The port may already be closed after an unplug or read error.
     }
-    state.serialPort = null;
   }
+}
+
+async function readSerialLoop() {
+  const decoder = new TextDecoder();
+  const generation = state.serialGeneration || 0;
+
+  try {
+    while (state.serialActive && state.serialReader !== null) {
+      const result = await state.serialReader.read();
+      if (result.done) {
+        break;
+      }
+
+      const text = decoder.decode(result.value, { stream: true });
+      window.terminalReceiveText?.(text);
+      window.firmwareReceiveText?.(text);
+      window.calibrationReceiveText?.(text);
+      window.settingsReceiveText?.(text);
+      feedText(text, false);
+    }
+  } catch (error) {
+    if (state.serialActive) {
+      setInputStatus("Serial read error");
+      setConnectionStatus(false, "Read error");
+    }
+  } finally {
+    // Not when the port was closed or reopened meanwhile: that already dealt with it
+    if (generation === (state.serialGeneration || 0)) {
+      await closeSerial();
+    }
+  }
+}
+
+async function closeSerial() {
+  await releasePort();
+  state.serialPort = null;
 
   elements.connectBtn.disabled = false;
   elements.disconnectBtn.disabled = true;
@@ -676,6 +693,20 @@ window.gpsdoSerialWrite = async function gpsdoSerialWrite(text) {
 
   const encoder = new TextEncoder();
   await state.serialWriter.write(encoder.encode(text));
+};
+
+// Opens the same port again at another baud rate, as after the PC port's rate changed
+window.gpsdoSerialReopen = async function gpsdoSerialReopen(baudRate) {
+  if (state.serialPort === null) {
+    throw new Error("Serial port is not connected");
+  }
+  await releasePort();
+  try {
+    await openPort(baudRate);
+  } catch (error) {
+    await closeSerial();
+    throw error;
+  }
 };
 
 window.gpsdoSerialWriteBytes = async function gpsdoSerialWriteBytes(bytes) {

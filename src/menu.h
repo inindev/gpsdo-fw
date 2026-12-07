@@ -40,11 +40,21 @@ extern uint32_t ppb_lock_threshold;
 
 void menu_set_current_menu(uint8_t current_menu);
 void on_config_changed();
-void save_config();
+// Writes the settings to flash; false when that failed (the display shows EE FAIL!)
+bool save_config();
 // Gives the display and the knob back to the menu after the calibration used them
 void menu_resume();
 void menu_set_gps_baudrate(uint32_t baudrate);
 void menu_set_comm_baudrate(uint32_t baudrate);
+// True for a baud rate the menu offers
+bool menu_is_baudrate(uint32_t baudrate);
+// Switches the GPS module and its UART to a new baud rate; false when the module can't use it
+bool menu_apply_gps_baudrate(uint32_t baudrate);
+// Rounds trend scales like the TREND screen does
+uint32_t menu_round_v_scale(uint32_t scale);
+uint32_t menu_round_h_scale(uint32_t scale);
+// A setting changed over the PC port: redraw the screen
+void menu_settings_changed();
 void menu_set_correction_algorithm(correction_algo_type algo);
 bool rotary_get_click();
 void menu_run();
