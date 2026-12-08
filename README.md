@@ -199,7 +199,9 @@ Once a firmware with this feature is installed, later versions can be installed 
 1. Connect the page to the device, click the gear at the right end of the tab bar, choose `Update firmware…` and pick the new `gpsdo-x.y.z-<variant>.bin` file. The update runs in a window that shades the rest of the page and stays open until the update is finished.
 2. Click `Install firmware`. The transfer takes about 10 seconds at 115200 baud; GPS data and `$PGDOx` frames stop meanwhile and the screen shows the progress.
 3. When the image is complete and its CRC matches, the GPSDO copies it over the running firmware and restarts. Settings are kept.
-4. The page waits for the restarted firmware to answer, then shows `Installed`. If no answer comes within 30 seconds, it shows `No answer`: check the unit's `Version` screen.
+4. The page waits for the restarted firmware to answer and checks that it runs the version and variant of the file, then shows `Installed` with the version. If another version answers, it shows `Wrong version`; if no answer comes within 30 seconds, it shows `No answer`: check the unit's `Version` screen.
+
+When you choose a file, the page shows its version and variant, and points out a file older than the installed firmware or of the other variant. Files from before 1.2.1 don't record their version.
 
 This needs a unit whose flash reports at least 128 KB (`MCU 128K` or more on the `Version` screen): the new image is received into the upper half of the flash before it is installed. When the page connects it asks the GPSDO, and it enables `Update firmware…` only when the answer says an update is possible. On units reporting 64 KB, or running a firmware without this feature, the menu item stays greyed out with the reason; use a probe for them.
 
@@ -337,7 +339,7 @@ GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames
 
 **`gpsdo-monitor-x.y.z.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
 
-Its version, shown in the page header (for example `v1.0.0`), is the version it was built with. When it matches the version on the device's `Version` screen, the page and the firmware are a matched set.
+Its version, shown in the page header (for example `v1.0.0`), is the version it was built with. When it connects, the page compares it with the firmware's version and shows a banner when they differ: with an `Update firmware…` button when the firmware is older, or naming the page file to use when the page is older. Firmware before 1.2.1 doesn't report its version; the page then says it runs v1.2.0 or earlier.
 
 The page's sources are in `tools/gpsdo-monitor/`: `index.html`, `styles.css` and the scripts are kept apart for editing, and the build joins them into `gpsdo-monitor-x.y.z.html`. To work on the page without building, open `tools/gpsdo-monitor/index.html` directly or serve the folder with `node serve-local.js`; the header then shows the `@PROJECT_VERSION@` placeholder.
 

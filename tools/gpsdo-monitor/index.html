@@ -35,6 +35,10 @@
   </header>
 
   <main>
+    <div id="versionBanner" class="banner warn" role="status" hidden>
+      <span id="versionBannerText"></span>
+      <button id="versionBannerBtn" type="button">Update firmware…</button>
+    </div>
     <div id="calBanner" class="banner warn" role="status" hidden>
       <span><strong>This GPSDO's OCXO isn't calibrated.</strong> Until it is, the inindev loop uses a typical
         tuning gain. The GPSDO calibrates itself once it has run 30 minutes and held a GPS fix for 10, or you can start

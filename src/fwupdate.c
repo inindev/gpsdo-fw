@@ -14,10 +14,14 @@
  * Protocol (the host is the GPSDO Monitor page):
  *
  *   host:   $PGDOC,FWINFO*6C\r\n
- *   device: $PGDOU,INFO,<max>,<flash KB>*hh
+ *   device: $PGDOU,INFO,<max>,<flash KB>,<version>,<variant>*hh
  *           max is the largest image accepted in bytes, 0 when this unit can't be updated
- *           this way. A firmware without this feature doesn't answer. Like the start command,
- *           the query may also reach the GPS module, which ignores it.
+ *           this way. version is x.y.z and variant AutoSave or ManualSave; firmware before
+ *           1.2.1 sends only max and flash KB. A firmware without this feature doesn't answer.
+ *           Like the start command, the query may also reach the GPS module, which ignores it.
+ *
+ *   Every image carries "GPSDO-FW,<version>,<variant>" (fwu_id below), so the host can read
+ *   the version of a .bin file before installing it.
  *
  *   host:   $PGDOC,FWUPD,<size>,<crc>*hh\r\n
  *           size of the image in bytes (decimal) and CRC-32 of the whole image (8 hex digits).
@@ -69,6 +73,16 @@
 
 static const char fwu_command[] = "$PGDOC,FWUPD,";
 static const char fwu_info_query[] = "$PGDOC,FWINFO*6C";    // checksum included
+
+// Version and variant, sent in the INFO answer. The GPSDO Monitor finds this string in a .bin
+// file to read its version before installing it.
+#if EEPROM_AUTO_SAVE
+#define FWU_VARIANT "AutoSave"
+#else
+#define FWU_VARIANT "ManualSave"
+#endif
+#define FWU_ID_PREFIX "GPSDO-FW,"
+static const char fwu_id[] = FWU_ID_PREFIX FIRMWARE_VERSION "," FWU_VARIANT;
 
 // RAM is nearly full: keep this state small
 static bool     receiving      = false;
@@ -333,7 +347,8 @@ static void fwu_info_byte(uint8_t c)
     }
     if (info_pos == sizeof(fwu_info_query) - 1) {
         if (c == '\r' || c == '\n') {
-            pc_reply("PGDOU,INFO,%lu,%lu", fwu_max_image_size(), fwu_flash_kb());
+            pc_reply("PGDOU,INFO,%lu,%lu,%s", fwu_max_image_size(), fwu_flash_kb(),
+                     fwu_id + sizeof(FWU_ID_PREFIX) - 1);
         }
         info_pos = 0;
         return;

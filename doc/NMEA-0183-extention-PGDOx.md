@@ -72,7 +72,7 @@ continues a line of the GPS data stream. A command also reaches the GPS module, 
 
 | Command | Answer | Effect |
 | --- | --- | --- |
-| `$PGDOC,FWINFO*6C` | `$PGDOU,INFO,<max>,<flash KB>` | Reports the largest firmware image the device accepts over the port, in bytes (0 when this unit can't be updated this way), and its flash size in KB. A firmware without serial updates doesn't answer. |
+| `$PGDOC,FWINFO*6C` | `$PGDOU,INFO,<max>,<flash KB>,<version>,<variant>` | Reports the largest firmware image the device accepts over the port, in bytes (0 when this unit can't be updated this way), its flash size in KB, its firmware version (`x.y.z`) and variant (`AutoSave` or `ManualSave`). Firmware before 1.2.1 sends only `max` and `flash KB`; a firmware without serial updates doesn't answer. Each firmware image also carries the text `GPSDO-FW,<version>,<variant>`, so its version can be read from the `.bin` file. |
 | `$PGDOC,FWUPD,<size>,<crc>*hh` | `$PGDOU,READY,<block>` or `$PGDOU,ERR,<reason>` | Starts a firmware update: `size` in bytes (decimal), `crc` the CRC-32 of the image (8 hex digits). The data frames that follow are described in `src/fwupdate.c`. The [GPSDO Monitor](../README.md#gpsdo-monitor) page sends updates. |
 | `$PGDOC,PWM,<value>*hh` | `$PGDOU,PWM,<value>` | Sets the OCXO control PWM to `value` (0–65535, decimal) and holds it: until the next restart, the correction algorithm leaves the PWM alone and PWM auto-save is skipped. Nothing is written to the settings. Used to measure the OCXO's tuning. Refused while a calibration runs. |
 

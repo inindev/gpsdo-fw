@@ -14,6 +14,8 @@ const INFO_QUERY = "$PGDOC,FWINFO*6C\r\n";
 const INFO_TIMEOUT_MS = 1500;
 const INFO_ATTEMPTS = 3;
 const RESTART_TIMEOUT_MS = 30000; // installing takes a few seconds, then the firmware starts
+const PAGE_VERSION = "@PROJECT_VERSION@";  // replaced by the build; unchanged in the source page
+const ID_PREFIX = "GPSDO-FW,";    // every image since 1.2.1 carries "GPSDO-FW,<version>,<variant>"
 
 const DEVICE_ERRORS = {
   NOSPACE: "This unit has no room for an update over the serial port (its flash reports less than 128 KB). Use pyocd.",
@@ -158,17 +160,66 @@ function deviceError(reply) {
   return new Error(DEVICE_ERRORS[reason] || `The GPSDO refused the update (${reason || reply}).`);
 }
 
+// This page's version, or null for the source page, which isn't built
+function pageVersion() {
+  return /^\d+\.\d+\.\d+$/.test(PAGE_VERSION) ? PAGE_VERSION : null;
+}
+
+// Compares two x.y.z versions: negative when a is older than b, 0 when equal, positive when newer
+function compareVersions(a, b) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] !== pb[i]) {
+      return pa[i] - pb[i];
+    }
+  }
+  return 0;
+}
+
+// Reads { version, variant } from "<version>,<variant>", or null when it isn't one
+function parseId(text) {
+  const match = /^(\d+\.\d+\.\d+),(AutoSave|ManualSave)$/.exec(text);
+  return match ? { version: match[1], variant: match[2] } : null;
+}
+
+// Finds the version and variant an image carries, or null for an image without them
+// (firmware before 1.2.1)
+function imageId(image) {
+  const prefix = new TextEncoder().encode(ID_PREFIX);
+  outer: for (let i = 0; i + prefix.length < image.length; i += 1) {
+    for (let k = 0; k < prefix.length; k += 1) {
+      if (image[i + k] !== prefix[k]) {
+        continue outer;
+      }
+    }
+    let end = i + prefix.length;
+    while (end < image.length && end - i < 64 && image[end] >= 0x20 && image[end] < 0x7f) {
+      end += 1;
+    }
+    return parseId(new TextDecoder().decode(image.subarray(i + prefix.length, end)));
+  }
+  return null;
+}
+
 // Asks the device whether it can be updated over the serial port. Resolves with
-// { maxImageSize, flashKb } (maxImageSize 0: this unit can't), or null when the firmware
-// doesn't answer (no support for updates).
+// { maxImageSize, flashKb, version, variant } (maxImageSize 0: this unit can't; version and
+// variant null from firmware before 1.2.1), or null when the firmware doesn't answer (no
+// support for updates).
 async function queryInfo({ write, reader }) {
   reader.clear();   // only an answer to this query counts
   for (let attempt = 1; attempt <= INFO_ATTEMPTS; attempt += 1) {
     await write(new TextEncoder().encode(INFO_QUERY));
     const reply = await reader.waitFor((r) => r.startsWith("INFO,"), INFO_TIMEOUT_MS);
     if (reply !== null) {
-      const [, max, flashKb] = reply.split(",");
-      return { maxImageSize: parseInt(max, 10) || 0, flashKb: parseInt(flashKb, 10) || 0 };
+      const [, max, flashKb, ...rest] = reply.split(",");
+      const id = parseId(rest.join(","));
+      return {
+        maxImageSize: parseInt(max, 10) || 0,
+        flashKb: parseInt(flashKb, 10) || 0,
+        version: id ? id.version : null,
+        variant: id ? id.variant : null
+      };
     }
   }
   return null;
@@ -243,26 +294,28 @@ async function runUpdate({ image, write, reader, report, progress, cancelled }) 
 
 // After DONE the device installs the image with its serial port idle, then restarts. The new
 // firmware answers the info query once it runs, so an answer means it has restarted.
-// Resolves true when it answers within timeoutMs, false otherwise.
+// Resolves with its answer (as queryInfo) when it answers within timeoutMs, null otherwise.
 async function waitForRestart({ write, reader, timeoutMs = RESTART_TIMEOUT_MS }) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     reader.clear();
     try {
-      if (await queryInfo({ write, reader }) !== null) {
-        return true;
+      const info = await queryInfo({ write, reader });
+      if (info !== null) {
+        return info;
       }
     } catch (error) {
       // The port can fail a write while the device restarts: keep asking
       await new Promise((resolve) => setTimeout(resolve, INFO_TIMEOUT_MS));
     }
   }
-  return false;
+  return null;
 }
 
 // Shared with the tests (node), which have no page
 if (typeof module !== "undefined") {
-  module.exports = { crc32, startCommand, buildFrame, checkImage, ReplyReader, queryInfo, runUpdate, waitForRestart };
+  module.exports = { crc32, startCommand, buildFrame, checkImage, ReplyReader, queryInfo, runUpdate, waitForRestart,
+    compareVersions, parseId, imageId };
 }
 if (typeof document === "undefined") {
   return;
@@ -279,7 +332,10 @@ const elements = {
   cancelBtn: document.getElementById("firmwareCancelBtn"),
   progressBar: document.getElementById("firmwareProgress"),
   status: document.getElementById("firmwareStatus"),
-  log: document.getElementById("firmwareLog")
+  log: document.getElementById("firmwareLog"),
+  banner: document.getElementById("versionBanner"),
+  bannerText: document.getElementById("versionBannerText"),
+  bannerBtn: document.getElementById("versionBannerBtn")
 };
 
 const state = {
@@ -288,6 +344,8 @@ const state = {
   cancelRequested: false,
   reader: new ReplyReader(),
   maxImageSize: 0,     // from the device; the menu item is only enabled when it is above 0
+  device: null,        // the device's info answer (see queryInfo), null when unknown
+  imageId: null,       // version and variant of the chosen image, null when it has none
   querying: false
 };
 
@@ -317,8 +375,32 @@ function updateButtons() {
   }
 }
 
+function describeImage(id) {
+  return id ? `v${id.version} ${id.variant}` : "version not recorded (before 1.2.1)";
+}
+
+// What to point out about the chosen image against the installed firmware, or null
+function imageNote(id) {
+  const device = state.device;
+  if (id === null || device === null || device.version === null) {
+    return null;
+  }
+  const notes = [];
+  const order = compareVersions(id.version, device.version);
+  if (order < 0) {
+    notes.push(`It is older than the installed v${device.version}`);
+  } else if (order === 0) {
+    notes.push(`v${device.version} is already installed`);
+  }
+  if (id.variant !== device.variant) {
+    notes.push(`It is the ${id.variant} variant; the GPSDO runs ${device.variant}`);
+  }
+  return notes.length ? notes.join(". ") : null;
+}
+
 async function loadFile() {
   state.image = null;
+  state.imageId = null;
   const file = elements.fileInput.files[0];
   if (file) {
     const image = new Uint8Array(await file.arrayBuffer());
@@ -328,8 +410,13 @@ async function loadFile() {
     }
     if (problem === null) {
       state.image = image;
-      elements.fileInfo.textContent = `${file.name}: ${image.length} bytes, CRC-32 ${hex(crc32(image), 8)}`;
+      state.imageId = imageId(image);
+      elements.fileInfo.textContent = `${file.name}: ${describeImage(state.imageId)}, ${image.length} bytes, CRC-32 ${hex(crc32(image), 8)}`;
       setStatus("Ready", "neutral");
+      const note = imageNote(state.imageId);
+      if (note) {
+        elements.fileInfo.textContent += `. ${note}`;
+      }
     } else {
       elements.fileInfo.textContent = `${file.name}: ${problem}`;
       setStatus("Wrong file", "fail");
@@ -363,13 +450,24 @@ async function startUpdate() {
     elements.progressBar.value = 100;
     setStatus("Restarting", "neutral");
     report("Waiting for the GPSDO to restart");
-    const restarted = await waitForRestart({
+    const info = await waitForRestart({
       write: (bytes) => window.gpsdoSerialWriteBytes(bytes),
       reader: state.reader
     });
-    if (restarted) {
-      report("The GPSDO restarted with the new firmware. Check its Version screen.");
-      setStatus("Installed", "pass");
+    if (info !== null) {
+      setDevice(info);
+      const wanted = state.imageId;
+      if (wanted === null) {
+        report("The GPSDO restarted with the new firmware. This image doesn't record its version: check the Version screen.");
+        setStatus("Installed", "pass");
+      } else if (info.version === wanted.version && info.variant === wanted.variant) {
+        report(`The GPSDO restarted with v${info.version} ${info.variant}.`);
+        setStatus(`Installed v${info.version}`, "pass");
+      } else {
+        const running = info.version ? `v${info.version} ${info.variant}` : "a firmware that doesn't report its version";
+        report(`The GPSDO restarted, but it runs ${running}, not v${wanted.version} ${wanted.variant}. Try the update again.`);
+        setStatus("Wrong version", "fail");
+      }
     } else {
       report("The GPSDO hasn't answered since installing. Check that it is running and look at its Version screen; if it stays blank, program it with pyocd.");
       setStatus("No answer", "fail");
@@ -389,6 +487,8 @@ elements.cancelBtn.addEventListener("click", () => {
   state.cancelRequested = true;
   report("Cancelling after the current block");
 });
+
+elements.bannerBtn.addEventListener("click", () => elements.openBtn.click());
 
 elements.openBtn.addEventListener("click", () => {
   if (!elements.dialog.open) {
@@ -424,6 +524,41 @@ function setAvailability(reason) {
   }
 }
 
+// Keeps the device's info answer and shows whether it matches this page
+function setDevice(info) {
+  state.device = info;
+  renderBanner();
+}
+
+function renderBanner() {
+  const page = pageVersion();
+  const device = state.device;
+  let text = null;
+  let offerUpdate = false;
+  if (page !== null && device !== null && isConnected()) {
+    if (device.version === null) {
+      text = `This GPSDO runs firmware v1.2.0 or earlier; this page is v${page}. Update the firmware so they match.`;
+      offerUpdate = true;
+    } else {
+      const order = compareVersions(device.version, page);
+      if (order < 0) {
+        text = `This GPSDO runs firmware v${device.version}; this page is v${page}. Update the firmware so they match.`;
+        offerUpdate = true;
+      } else if (order > 0) {
+        text = `This page is v${page}, older than the GPSDO's firmware v${device.version}. Use gpsdo-monitor-${device.version}.html from the same release as the firmware.`;
+      }
+    }
+  }
+  if (offerUpdate && state.maxImageSize === 0) {
+    // Too little flash for an update over the serial port
+    text = text.replace("Update the firmware so they match.", "Update the firmware with a debug probe so they match.");
+    offerUpdate = false;
+  }
+  elements.banner.hidden = text === null;
+  elements.bannerText.textContent = text ?? "";
+  elements.bannerBtn.hidden = !offerUpdate;
+}
+
 async function checkSupport() {
   if (state.querying || state.running) {
     return;
@@ -437,6 +572,7 @@ async function checkSupport() {
       ? await queryInfo({ write: (bytes) => window.gpsdoSerialWriteBytes(bytes), reader: state.reader })
       : null;
     state.maxImageSize = info ? info.maxImageSize : 0;
+    setDevice(info);
     if (!isConnected()) {
       setAvailability("Connect a GPSDO first");
     } else if (info === null) {
@@ -448,6 +584,7 @@ async function checkSupport() {
     }
   } catch (error) {
     state.maxImageSize = 0;
+    setDevice(null);
     setAvailability("This firmware can't be updated over the serial port");
   } finally {
     state.querying = false;
@@ -459,6 +596,7 @@ function connectionChanged(connected) {
     checkSupport();
   } else if (!state.running) {
     state.maxImageSize = 0;
+    setDevice(null);
     setAvailability("Connect a GPSDO first");
   }
   updateButtons();
