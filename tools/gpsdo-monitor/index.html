@@ -15,6 +15,7 @@
   <script src="firmware.js" defer></script>
   <script src="calibration.js" defer></script>
   <script src="settings.js" defer></script>
+  <script src="help.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -85,69 +86,69 @@
 
     <section class="status-strip" aria-label="Parser summary">
       <div class="summary-item">
-        <span class="summary-label">NMEA valid</span>
+        <span class="summary-label" data-help="nmea-valid">NMEA valid</span>
         <strong id="nmeaValidCount">0</strong>
       </div>
       <div class="summary-item">
-        <span class="summary-label">NMEA checksum bad</span>
+        <span class="summary-label" data-help="nmea-bad">NMEA checksum bad</span>
         <strong id="nmeaInvalidCount">0</strong>
       </div>
       <div class="summary-item">
-        <span class="summary-label">PGDOS valid</span>
+        <span class="summary-label" data-help="pgdos-valid">PGDOS valid</span>
         <strong id="validCount">0</strong>
       </div>
       <div class="summary-item">
-        <span class="summary-label">PGDOS invalid</span>
+        <span class="summary-label" data-help="pgdos-invalid">PGDOS invalid</span>
         <strong id="invalidCount">0</strong>
       </div>
     </section>
 
     <section class="metrics-grid" aria-label="Latest PGDOS data">
       <article class="metric">
-        <span class="metric-label">Device status</span>
+        <span class="metric-label" data-help="device-status">Device status</span>
         <strong id="deviceStatus" class="status-pill">--</strong>
       </article>
       <article class="metric">
-        <span class="metric-label">GPS status</span>
+        <span class="metric-label" data-help="gps-status">GPS status</span>
         <strong id="gpsStatus" class="status-pill">--</strong>
       </article>
       <article class="metric">
-        <span class="metric-label">Uptime</span>
+        <span class="metric-label" data-help="uptime">Uptime</span>
         <strong id="uptimeValue">--</strong>
       </article>
       <article class="metric">
-        <span class="metric-label">Satellites</span>
+        <span class="metric-label" data-help="satellites">Satellites</span>
         <strong id="satValue">--</strong>
       </article>
       <article class="metric emphasis">
-        <span class="metric-label">Mean frequency error</span>
+        <span class="metric-label" data-help="mean-error">Mean frequency error</span>
         <strong id="meanPpbValue">--</strong>
       </article>
       <article class="metric emphasis">
-        <span class="metric-label">Instant frequency error</span>
+        <span class="metric-label" data-help="inst-error">Instant frequency error</span>
         <strong id="instPpbValue">--</strong>
       </article>
       <article class="metric">
-        <span class="metric-label">OCXO control voltage</span>
+        <span class="metric-label" data-help="pwm">OCXO control voltage</span>
         <strong id="pwmValue">--</strong>
       </article>
-      <article class="metric" title="The OCXO's phase against the GPS PPS since the warm-up ended. Its zero is arbitrary: watch how it moves.">
-        <span class="metric-label">Phase</span>
+      <article class="metric">
+        <span class="metric-label" data-help="phase">Phase</span>
         <strong id="phaseValue">--</strong>
       </article>
-      <article class="metric" title="The inindev loop's time constant. It starts at 100 s and doubles up to the setting.">
-        <span class="metric-label">inindev loop</span>
+      <article class="metric">
+        <span class="metric-label" data-help="inindev-loop">inindev loop</span>
         <strong id="loopValue">--</strong>
       </article>
       <article class="metric">
-        <span class="metric-label">Communication errors</span>
+        <span class="metric-label" data-help="comm-errors">Communication errors</span>
         <strong id="commErrorsValue">--</strong>
       </article>
     </section>
 
     <section class="chart-section" aria-label="Frequency error chart">
       <div class="section-heading">
-        <h2>PPB history</h2>
+        <h2 data-help="ppb-history">PPB history</h2>
         <div class="legend">
           <label class="chart-toggle">
             <input id="meanToggle" type="checkbox" checked>
@@ -167,7 +168,7 @@
 
       <section class="frames-panel monitor-frames">
         <div class="section-heading">
-          <h2>Recent PGDOS frames</h2>
+          <h2 data-help="recent-frames">Recent PGDOS frames</h2>
           <div class="button-row">
             <span id="lastFrameAt" class="muted">No frame yet</span>
             <button id="clearBtn" type="button">Clear data</button>
@@ -214,35 +215,35 @@
 
       <section class="metrics-grid" aria-label="GNSS fix summary">
         <article class="metric">
-          <span class="metric-label">Fix</span>
+          <span class="metric-label" data-help="fix">Fix</span>
           <strong id="gnssFixStatus" class="status-pill">--</strong>
         </article>
         <article class="metric emphasis">
-          <span class="metric-label">Satellites used / in view</span>
+          <span class="metric-label" data-help="sats-used">Satellites used / in view</span>
           <strong id="gnssSatsValue">--</strong>
         </article>
         <article class="metric">
-          <span class="metric-label">HDOP</span>
+          <span class="metric-label" data-help="hdop">HDOP</span>
           <strong id="gnssHdopValue">--</strong>
         </article>
         <article class="metric">
-          <span class="metric-label">PDOP / VDOP</span>
+          <span class="metric-label" data-help="pdop-vdop">PDOP / VDOP</span>
           <strong id="gnssPvdopValue">--</strong>
         </article>
         <article class="metric">
-          <span class="metric-label">Time</span>
+          <span class="metric-label" data-help="time">Time</span>
           <strong id="gnssTimeValue">--</strong>
         </article>
         <article class="metric">
-          <span class="metric-label">Date (UTC)</span>
+          <span class="metric-label" data-help="date">Date (UTC)</span>
           <strong id="gnssDateValue">--</strong>
         </article>
         <article class="metric">
-          <span class="metric-label">Antenna</span>
+          <span class="metric-label" data-help="antenna">Antenna</span>
           <strong id="gnssAntennaStatus" class="status-pill">--</strong>
         </article>
         <article class="metric">
-          <span class="metric-label">Last fix</span>
+          <span class="metric-label" data-help="last-fix">Last fix</span>
           <strong id="gnssAgeValue">--</strong>
         </article>
       </section>
@@ -250,7 +251,7 @@
       <section class="gnss-grid">
         <section class="chart-section" aria-label="Sky plot">
           <div class="section-heading">
-            <h2>Sky plot</h2>
+            <h2 data-help="sky-plot">Sky plot</h2>
             <span id="gnssSkyNote" class="muted">North up, horizon at the edge</span>
           </div>
           <canvas id="gnssSkyPlot" class="gnss-square"></canvas>
@@ -258,7 +259,7 @@
 
         <section class="chart-section" aria-label="Signal strength">
           <div class="section-heading">
-            <h2>Signal strength</h2>
+            <h2 data-help="signal">Signal strength</h2>
             <span class="muted">Good &gt; 35 dB-Hz, weak &lt; 25 dB-Hz</span>
           </div>
           <canvas id="gnssSnrChart"></canvas>
@@ -269,7 +270,7 @@
       <section class="gnss-grid">
         <section class="chart-section" aria-label="Position">
           <div class="section-heading">
-            <h2>Position</h2>
+            <h2 data-help="position">Position</h2>
             <div class="button-row">
               <a id="gnssOsmLink" class="map-link" target="_blank" rel="noopener noreferrer" aria-disabled="true">OpenStreetMap</a>
               <a id="gnssAppleLink" class="map-link" target="_blank" rel="noopener noreferrer" aria-disabled="true">Apple Maps</a>
@@ -280,16 +281,16 @@
             <dt>Longitude</dt><dd id="gnssLonValue">--</dd>
             <dt>Latitude (DMS)</dt><dd id="gnssLatDmsValue">--</dd>
             <dt>Longitude (DMS)</dt><dd id="gnssLonDmsValue">--</dd>
-            <dt>Altitude</dt><dd id="gnssAltValue">--</dd>
-            <dt>Geoid separation</dt><dd id="gnssSepValue">--</dd>
-            <dt>Maidenhead locator</dt><dd id="gnssLocatorValue">--</dd>
+            <dt data-help="altitude">Altitude</dt><dd id="gnssAltValue">--</dd>
+            <dt data-help="geoid">Geoid separation</dt><dd id="gnssSepValue">--</dd>
+            <dt data-help="locator">Maidenhead locator</dt><dd id="gnssLocatorValue">--</dd>
           </dl>
           <p class="muted kv-note">Latitude and longitude are the average over the stability window, which is steadier than a single fix.</p>
         </section>
 
         <section class="chart-section" aria-label="Position stability">
           <div class="section-heading">
-            <h2>Position stability</h2>
+            <h2 data-help="stability">Position stability</h2>
             <label class="inline-select">
               <span class="muted">Window</span>
               <select id="gnssWindowSelect">
@@ -303,12 +304,12 @@
           <div class="stability-body">
             <canvas id="gnssScatter" class="gnss-square"></canvas>
             <dl class="kv-list compact">
-              <dt>Fixes</dt><dd id="gnssStatSamples">--</dd>
-              <dt>Std dev east</dt><dd id="gnssStatEast">--</dd>
-              <dt>Std dev north</dt><dd id="gnssStatNorth">--</dd>
-              <dt>Horizontal RMS</dt><dd id="gnssStatHrms">--</dd>
-              <dt>2DRMS (≈95 %)</dt><dd id="gnssStat2drms">--</dd>
-              <dt>Std dev altitude</dt><dd id="gnssStatAlt">--</dd>
+              <dt data-help="fixes">Fixes</dt><dd id="gnssStatSamples">--</dd>
+              <dt data-help="sd-east">Std dev east</dt><dd id="gnssStatEast">--</dd>
+              <dt data-help="sd-north">Std dev north</dt><dd id="gnssStatNorth">--</dd>
+              <dt data-help="hrms">Horizontal RMS</dt><dd id="gnssStatHrms">--</dd>
+              <dt data-help="2drms">2DRMS (≈95 %)</dt><dd id="gnssStat2drms">--</dd>
+              <dt data-help="sd-alt">Std dev altitude</dt><dd id="gnssStatAlt">--</dd>
             </dl>
           </div>
           <p class="muted kv-note">Fixes relative to their average, newest darkest; dashed circle is 2DRMS. A tight cluster means good reception, which the timing solution depends on.</p>
@@ -326,26 +327,26 @@
 
       <section class="status-strip">
         <div class="summary-item">
-          <span class="summary-label">Port</span>
+          <span class="summary-label" data-help="port">Port</span>
           <strong id="terminalPortStatus">Idle</strong>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Last TX</span>
+          <span class="summary-label" data-help="last-tx">Last TX</span>
           <strong id="terminalTxStatus" class="result neutral">None</strong>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Received lines</span>
+          <span class="summary-label" data-help="received-lines">Received lines</span>
           <strong id="terminalLineCount">0</strong>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Command mode</span>
+          <span class="summary-label" data-help="command-mode">Command mode</span>
           <strong id="terminalModeStatus">Payload</strong>
         </div>
       </section>
 
       <section class="command-panel">
         <div class="section-heading">
-          <h2>Command</h2>
+          <h2 data-help="command">Command</h2>
           <div class="button-row">
             <button id="terminalLoadHotStartBtn" type="button">Load hot start</button>
             <button id="terminalClearLogBtn" type="button">Clear log</button>
@@ -375,7 +376,7 @@
 
       <section class="log-panel terminal-log-panel">
         <div class="section-heading">
-          <h2>Serial log</h2>
+          <h2 data-help="serial-log">Serial log</h2>
           <span class="muted">RX and TX are shown with timestamps</span>
         </div>
         <pre id="terminalSerialLog"></pre>
@@ -514,5 +515,19 @@
       <strong id="settingsStatus" class="result neutral">Idle</strong>
     </div>
   </dialog>
+
+  <!-- Articles behind the help's "Learn more" links. Each template's article is in the file
+       its data-src names; the build copies it into the template, and help.js fetches it when
+       the page is served from the sources. -->
+  <dialog id="articleDialog" class="firmware-dialog article-dialog" aria-labelledby="articleDialogTitle">
+    <div class="dialog-header">
+      <h2 id="articleDialogTitle"></h2>
+      <button id="articleCloseBtn" class="dialog-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div id="articleBody" class="dialog-body"></div>
+  </dialog>
+  <template id="article-dop" data-src="learn/dop.html"></template>
+  <template id="article-nmea" data-src="learn/nmea.html"></template>
+  <template id="article-heights" data-src="learn/heights.html"></template>
 </body>
 </html>

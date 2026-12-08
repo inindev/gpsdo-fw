@@ -1116,3 +1116,187 @@ tbody tr:last-child td {
 .banner button {
   flex: none;
 }
+
+/* Help: a label with data-help opens a short explanation when clicked (help.js) */
+.has-help {
+  width: fit-content;
+  cursor: pointer;
+  transition: color 0.12s;
+}
+
+.has-help:hover,
+.has-help[aria-expanded="true"] {
+  color: #1d62cc;
+}
+
+.has-help:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.toggletip {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  width: 300px;
+  padding: 12px 14px;
+  overflow: visible;
+  border: 1px solid #d5dbe1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2933;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.toggletip::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: var(--arrow, 18px);
+  width: 10px;
+  height: 10px;
+  border-left: 1px solid #d5dbe1;
+  border-top: 1px solid #d5dbe1;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.toggletip.above::before {
+  top: auto;
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+
+.toggletip strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.toggletip p {
+  margin: 0;
+}
+
+.toggletip .learn-more {
+  display: inline-block;
+  margin-top: 6px;
+  color: #1d62cc;
+}
+
+.toggletip .learn-more[hidden] {
+  display: none;
+}
+
+/* Articles behind the help's "Learn more" links */
+.article-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 32px);
+}
+
+.article-dialog .dialog-body {
+  overflow-y: auto;
+}
+
+.learn-article {
+  max-width: 680px;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.learn-article .lead {
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.learn-article h3 {
+  margin: 28px 0 8px;
+  font-size: 17px;
+}
+
+.learn-article p,
+.learn-article ul,
+.learn-article ol {
+  margin: 0 0 12px;
+}
+
+.learn-article li + li {
+  margin-top: 4px;
+}
+
+.learn-article a {
+  color: #1d62cc;
+}
+
+.learn-article .formula {
+  margin: 12px 0;
+  text-align: center;
+  font-size: 16px;
+}
+
+.learn-article figure {
+  margin: 16px 0 20px;
+}
+
+.learn-article .figure-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+.learn-article figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.learn-article table {
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0 16px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.learn-article table.compact {
+  width: auto;
+}
+
+.learn-article th,
+.learn-article td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.learn-article th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.learn-article code,
+.learn-article pre {
+  font-family: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+}
+
+.learn-article pre {
+  margin: 8px 0 16px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.learn-article .references {
+  font-size: 14px;
+}

@@ -1,0 +1,134 @@
+<article class="learn-article" data-title="Dilution of precision (DOP)">
+<p class="lead">The GNSS tab shows HDOP, PDOP and VDOP. They don't measure an error themselves. They say how much the layout of the satellites in the sky magnifies the errors in the module's range measurements.</p>
+
+<h3>Position error = range error &times; DOP</h3>
+<p>The module measures its distance (range) to each satellite. Every range carries some error: noise in the receiver, the signal's delay through the atmosphere, small errors in the satellite's orbit and clock. Navigation texts lump these together as the <em>user equivalent range error</em> (UERE). The position computed from those ranges then has an error of roughly</p>
+<p class="formula">position error &asymp; UERE &times; DOP</p>
+<p>For the horizontal position, Langley writes it as UHNE = UERE &times; HDOP, where UHNE is the user's horizontal navigation error. So with a range error of 3&nbsp;m, an HDOP of 0.7 gives about 2&nbsp;m and an HDOP of 4 gives about 12&nbsp;m, with the same receiver and the same signals.</p>
+
+<h3>Why the layout matters</h3>
+<p>Each range puts the antenna somewhere on a sphere around one satellite, and the range error turns that sphere into a shell with some thickness. The position is where the shells meet. When the satellites are in different parts of the sky, the shells cross at steep angles and the region where they overlap is small. When the satellites are close together in the sky, the shells cross at shallow angles and the overlap is long and thin, so the same range errors give a much larger position error.</p>
+<figure>
+<svg class="figure-svg" viewBox="0 0 680 268" role="img" aria-labelledby="dop-fig1-title">
+  <title id="dop-fig1-title">Two satellites far apart give range bands that cross at a steep angle and a small overlap; two satellites close together give bands that cross at a shallow angle and a long overlap</title>
+  <defs>
+    <clipPath id="dop-clip"><rect x="0" y="0" width="320" height="230" rx="8"/></clipPath>
+    <g id="dop-sat">
+      <rect x="-12" y="-3" width="8" height="6" fill="#1d62cc"/>
+      <rect x="4" y="-3" width="8" height="6" fill="#1d62cc"/>
+      <rect x="-4" y="-5" width="8" height="10" rx="1.5" fill="#18212a"/>
+    </g>
+  </defs>
+  <g>
+    <rect x="0" y="0" width="320" height="230" rx="8" fill="#f9fbfc" stroke="#d8e0e8"/>
+    <g clip-path="url(#dop-clip)">
+      <circle cx="45" cy="55" r="166.2" fill="none" stroke="#1d62cc" stroke-opacity="0.25" stroke-width="20"/>
+      <circle cx="275" cy="55" r="166.2" fill="none" stroke="#0f766e" stroke-opacity="0.25" stroke-width="20"/>
+      <line x1="45" y1="55" x2="160" y2="175" stroke="#657384" stroke-dasharray="3 4"/>
+      <line x1="275" y1="55" x2="160" y2="175" stroke="#657384" stroke-dasharray="3 4"/>
+    </g>
+    <use href="#dop-sat" x="45" y="55"/>
+    <use href="#dop-sat" x="275" y="55"/>
+    <circle cx="160" cy="175" r="4" fill="#b42318"/>
+    <text x="160" y="254" text-anchor="middle" font-size="14" fill="#18212a">Satellites far apart: small overlap, low DOP</text>
+  </g>
+  <g transform="translate(360 0)">
+    <rect x="0" y="0" width="320" height="230" rx="8" fill="#f9fbfc" stroke="#d8e0e8"/>
+    <g clip-path="url(#dop-clip)">
+      <circle cx="135" cy="30" r="147.1" fill="none" stroke="#1d62cc" stroke-opacity="0.25" stroke-width="20"/>
+      <circle cx="185" cy="30" r="147.1" fill="none" stroke="#0f766e" stroke-opacity="0.25" stroke-width="20"/>
+      <line x1="135" y1="30" x2="160" y2="175" stroke="#657384" stroke-dasharray="3 4"/>
+      <line x1="185" y1="30" x2="160" y2="175" stroke="#657384" stroke-dasharray="3 4"/>
+    </g>
+    <use href="#dop-sat" x="135" y="30"/>
+    <use href="#dop-sat" x="185" y="30"/>
+    <circle cx="160" cy="175" r="4" fill="#b42318"/>
+    <text x="160" y="254" text-anchor="middle" font-size="14" fill="#18212a">Satellites close together: long overlap, high DOP</text>
+  </g>
+</svg>
+<figcaption>Two satellites seen in two dimensions. Each band is the range to one satellite with its error; the red dot is the antenna. The bands are equally wide in both pictures, but where they overlap is much larger on the right.</figcaption>
+</figure>
+<p>The module needs at least four satellites, because it solves for four unknowns: east, north, up and its own clock error. More satellites, spread across the sky, give lower DOP.</p>
+
+<h3>The five DOP values</h3>
+<table>
+<thead><tr><th>Name</th><th>What it scales</th><th>Where the module reports it</th></tr></thead>
+<tbody>
+<tr><td>HDOP</td><td>Horizontal position (east and north)</td><td>GGA and GSA sentences</td></tr>
+<tr><td>VDOP</td><td>Vertical position (height)</td><td>GSA</td></tr>
+<tr><td>PDOP</td><td>3D position: PDOP&sup2; = HDOP&sup2; + VDOP&sup2;</td><td>GSA</td></tr>
+<tr><td>TDOP</td><td>The receiver's clock offset, that is the time</td><td>Not in these sentences</td></tr>
+<tr><td>GDOP</td><td>Position and time together: GDOP&sup2; = PDOP&sup2; + TDOP&sup2;</td><td>Not in these sentences</td></tr>
+</tbody>
+</table>
+<p>This GPSDO's module, for example, reported PDOP 1.4, HDOP 0.7 and VDOP 1.1 with 15 GPS and BeiDou satellites. &radic;(0.7&sup2; + 1.1&sup2;) = 1.3, which matches PDOP within the rounding to one decimal.</p>
+
+<h3>Why VDOP is usually larger than HDOP</h3>
+<p>East and north are pinned down from both sides: there are satellites to the east and to the west, to the north and to the south. Height is pinned down from one side only, because every satellite the antenna can see is above it; the Earth hides the rest. Height also shares its geometry with the clock offset, since a range that is too long by the same amount from every satellite looks like a clock error as much as a height error. So VDOP is normally larger than HDOP. In the measurements Langley reports, HDOP ranged from 0.60 to 2.69 and VDOP from 0.81 to 3.81. The <a href="#" data-article="heights">article on heights</a> explains what the Altitude value is measured from.</p>
+<figure>
+<svg class="figure-svg" viewBox="0 0 680 250" role="img" aria-labelledby="dop-fig2-title">
+  <title id="dop-fig2-title">The antenna sees satellites on both sides horizontally, but only above it vertically</title>
+  <defs>
+    <marker id="dop-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker>
+    <marker id="dop-arrow-up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#b7791f"/></marker>
+  </defs>
+  <rect x="20" y="182" width="640" height="56" rx="6" fill="#e9e1d3"/>
+  <text x="340" y="216" text-anchor="middle" font-size="14" fill="#6b5a3e">The Earth: no satellites can be seen below the horizon</text>
+  <path d="M 150 182 A 190 160 0 0 1 530 182" fill="none" stroke="#d8e0e8" stroke-width="2" stroke-dasharray="6 6"/>
+  <g stroke="#657384" stroke-dasharray="3 4">
+    <line x1="340" y1="182" x2="172" y2="124"/>
+    <line x1="340" y1="182" x2="250" y2="50"/>
+    <line x1="340" y1="182" x2="380" y2="24"/>
+    <line x1="340" y1="182" x2="470" y2="68"/>
+    <line x1="340" y1="182" x2="520" y2="140"/>
+  </g>
+  <use href="#dop-sat" x="172" y="124"/>
+  <use href="#dop-sat" x="250" y="50"/>
+  <use href="#dop-sat" x="380" y="24"/>
+  <use href="#dop-sat" x="470" y="68"/>
+  <use href="#dop-sat" x="520" y="140"/>
+  <line x1="200" y1="170" x2="480" y2="170" stroke="#0f766e" stroke-width="2" marker-start="url(#dop-arrow)" marker-end="url(#dop-arrow)"/>
+  <text x="560" y="174" font-size="13" fill="#0f766e">Horizontal: seen</text>
+  <text x="560" y="190" font-size="13" fill="#0f766e">from both sides</text>
+  <line x1="610" y1="160" x2="610" y2="60" stroke="#b7791f" stroke-width="2" marker-end="url(#dop-arrow-up)"/>
+  <text x="600" y="40" font-size="13" fill="#b7791f" text-anchor="middle">Vertical: from above only</text>
+  <line x1="340" y1="182" x2="340" y2="166" stroke="#18212a" stroke-width="2"/>
+  <circle cx="340" cy="163" r="4" fill="#18212a"/>
+</svg>
+<figcaption>Side view. The satellites surround the antenna horizontally but are all above it.</figcaption>
+</figure>
+
+<h3>Reading the numbers</h3>
+<table>
+<thead><tr><th>DOP</th><th>Rating</th></tr></thead>
+<tbody>
+<tr><td>Below 1</td><td>Ideal</td></tr>
+<tr><td>1 to 2</td><td>Excellent</td></tr>
+<tr><td>2 to 5</td><td>Good</td></tr>
+<tr><td>5 to 10</td><td>Moderate</td></tr>
+<tr><td>10 to 20</td><td>Fair</td></tr>
+<tr><td>Above 20</td><td>Poor</td></tr>
+</tbody>
+</table>
+<p>This table is a rule of thumb from Wikipedia's article, which takes it from a study of GPS navigation for drones; it doesn't say which DOP it applies to. With today's GPS and BeiDou constellations and an antenna with a clear view of the sky, HDOP below 1 is normal. A sudden rise usually means satellites were lost: the antenna's view is blocked, or the module dropped to fewer satellites.</p>
+
+<h3>What DOP doesn't tell you</h3>
+<p>DOP describes how random range errors spread into the position. It doesn't model errors that push every range the same way. In Langley's words, &ldquo;DOP is not successful in modeling systematic effects.&rdquo; Multipath (signals that reach the antenna after reflecting off a building or the ground) and atmospheric delays can move the position well beyond what DOP suggests. A low DOP with a wandering position on the Position stability chart points to reflections near the antenna, not to bad geometry.</p>
+
+<h3>What it means for the GPSDO</h3>
+<p>The GPSDO disciplines its oscillator to the module's PPS pulse, and the PPS comes from the time part of the same solution. Its error scales with TDOP the way the position's error scales with PDOP. The module doesn't report TDOP, but TDOP comes from the same matrix as the others (see below), so the same things raise it: fewer satellites, or satellites bunched in one part of the sky.</p>
+
+<h3>How DOP is computed</h3>
+<p>For each satellite the receiver forms a row from the satellite's elevation <i>el</i>, its angle above the horizon (0&deg; on the horizon, 90&deg; overhead), and its azimuth <i>az</i>, its compass bearing clockwise from north. The first three entries are the direction to the satellite in east, north and up; the 1 is for the receiver's clock, which affects every range alike. The module reports both angles for each satellite in its GSV sentences, and the sky plot draws them.</p>
+<p class="formula">[ cos&nbsp;<i>el</i>&nbsp;&times;&nbsp;sin&nbsp;<i>az</i>,&ensp;cos&nbsp;<i>el</i>&nbsp;&times;&nbsp;cos&nbsp;<i>az</i>,&ensp;sin&nbsp;<i>el</i>,&ensp;1 ]</p>
+<p>The rows form the geometry matrix <i>G</i>. The matrix <i>Q</i> = (<i>G</i><sup>T</sup><i>G</i>)<sup>&minus;1</sup> holds how the geometry scales the errors in each unknown, and its diagonal gives the DOP values:</p>
+<p class="formula">HDOP = &radic;(<i>q</i><sub>EE</sub> + <i>q</i><sub>NN</sub>)&emsp; VDOP = &radic;<i>q</i><sub>UU</sub>&emsp; PDOP = &radic;(<i>q</i><sub>EE</sub> + <i>q</i><sub>NN</sub> + <i>q</i><sub>UU</sub>)&emsp; TDOP = &radic;<i>q</i><sub>TT</sub></p>
+<p>Only the directions to the satellites enter <i>G</i>, so DOP can be predicted from the satellite orbits alone, before any signal is measured.</p>
+
+<h3>References</h3>
+<ol class="references">
+<li>J. Sanz Subirana, J. M. Juan Zornoza and M. Hern&aacute;ndez-Pajares, <a href="https://gssc.esa.int/navipedia/index.php/Positioning_Error">&ldquo;Positioning Error&rdquo;</a>, <cite>Navipedia</cite>, European Space Agency. The geometry matrix, <i>Q</i> and the DOP formulas.</li>
+<li>Richard B. Langley, with Dennis Milbert, <a href="https://www.gpsworld.com/gnss-systemalgorithms-methodsinnovation-improving-dilution-precision-9100/">&ldquo;Innovation: Improving Dilution of Precision&rdquo;</a>, <cite>GPS World</cite>, November 2009. UHNE = UERE &times; HDOP, measured HDOP and VDOP ranges, and the limits of DOP.</li>
+<li><a href="https://en.wikipedia.org/wiki/Dilution_of_precision_(navigation)">&ldquo;Dilution of precision&rdquo;</a>, <cite>Wikipedia</cite>. GDOP&sup2; = PDOP&sup2; + TDOP&sup2;, the effect of satellite spread, and the rating table (from Isik et al., &ldquo;Integrity Analysis for GPS-Based Navigation of UAVs in Urban Environment&rdquo;, <cite>Robotics</cite> 9(3):66, 2020).</li>
+</ol>
+</article>

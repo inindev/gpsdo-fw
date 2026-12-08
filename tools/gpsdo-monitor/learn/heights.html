@@ -1,0 +1,88 @@
+<article class="learn-article" data-title="Altitude, the geoid and the ellipsoid">
+<p class="lead">The GNSS tab shows two heights: Altitude and Geoid separation. They are measured from two different surfaces, which is also why a GPS altitude rarely matches the height on a map exactly.</p>
+
+<h3>The ellipsoid: what the satellites measure from</h3>
+<p>A GNSS receiver works out its position in the WGS&nbsp;84 coordinate system, whose reference surface is an ellipsoid: a smooth, slightly flattened sphere defined by a few numbers, an idealised mathematical shape of the Earth. The satellites orbit the Earth's centre of mass, so the height the receiver computes directly is its height above that ellipsoid, the <strong>ellipsoidal height</strong>, written <i>h</i>.</p>
+
+<h3>The geoid: what &ldquo;sea level&rdquo; means</h3>
+<p>The ellipsoid isn't where the sea is. The sea settles on a surface of equal gravity potential, and because the Earth's mass isn't spread evenly, that surface is lumpy. In NOAA's words, &ldquo;mountains have more mass than a valley and thus the pull of gravity is regionally stronger near mountains.&rdquo; The surface the oceans would take with no tides or winds, carried on under the continents, is the <strong>geoid</strong>. It is the zero of elevation: heights above the geoid are the &ldquo;heights above mean sea level&rdquo; on maps, called <strong>orthometric heights</strong> and written <i>H</i>.</p>
+<p>The height of the geoid above the ellipsoid is the <strong>geoid height</strong> or <strong>undulation</strong>, written <i>N</i>. Worldwide it ranges from about &minus;106&nbsp;m, around southern India and the Indian Ocean, to about +85&nbsp;m: less than 200&nbsp;m from lowest to highest. Where the geoid lies below the ellipsoid, <i>N</i> is negative.</p>
+
+<h3>One equation links them</h3>
+<figure>
+<svg class="figure-svg" viewBox="0 0 680 310" role="img" aria-labelledby="fig-heights-title">
+  <title id="fig-heights-title">Cross-section: the antenna on a hill, the wavy geoid and the smooth ellipsoid, with h, H and N measured on one vertical line</title>
+  <path d="M20,300 L20,274.1 L25,274.3 L30,274.5 L35,274.7 L40,274.9 L45,275.1 L50,275.2 L55,275.4 L60,275.5 L65,275.6 L70,275.7 L75,275.8 L80,275.9 L85,275.9 L90,275.9 L95,275.9 L100,275.9 L105,275.8 L110,275.7 L115,275.5 L120,275.3 L125,275.1 L130,274.7 L135,274.3 L140,273.8 L145,273.2 L150,272.5 L155,271.6 L160,270.4 L165,269.1 L170,267.4 L175,265.3 L180,262.9 L185,259.9 L190,256.4 L195,252.4 L200,247.8 L205,242.7 L210,237.2 L215,231.6 L220,225.8 L225,220.3 L230,215.0 L235,210.1 L240,205.7 L245,201.7 L250,198.2 L255,195.1 L260,192.4 L265,189.9 L270,187.5 L275,185.4 L280,183.3 L285,181.2 L290,179.2 L295,177.1 L300,174.9 L305,172.7 L310,170.3 L315,167.8 L320,165.1 L325,162.3 L330,159.3 L335,156.1 L340,152.7 L345,149.2 L350,145.6 L355,141.8 L360,137.9 L365,134.0 L370,130.1 L375,126.1 L380,122.3 L385,118.6 L390,115.0 L395,111.7 L400,108.7 L405,106.0 L410,103.7 L415,101.8 L420,100.4 L425,99.4 L430,99.0 L435,99.0 L440,99.5 L445,100.4 L450,101.9 L455,103.7 L460,105.9 L465,108.4 L470,111.2 L475,114.2 L480,117.4 L485,120.7 L490,124.0 L495,127.4 L500,130.7 L505,133.9 L510,136.9 L515,139.9 L520,142.6 L525,145.2 L530,147.5 L535,149.6 L540,151.5 L545,153.2 L550,154.7 L555,156.0 L560,157.1 L565,158.0 L570,158.7 L575,159.3 L580,159.8 L585,160.2 L590,160.4 L595,160.6 L600,160.7 L605,160.7 L610,160.7 L615,160.6 L620,160.5 L625,160.4 L630,160.2 L635,160.0 L640,159.8 L645,159.5 L650,159.3 L655,159.0 L660,158.8 L660,300 Z" fill="#e9e1d3" stroke="#a8977c" stroke-width="1.5"/>
+  <path d="M20,240.1 L25,240.3 L30,240.5 L35,240.7 L40,240.9 L45,241.1 L50,241.3 L55,241.4 L60,241.5 L65,241.7 L70,241.8 L75,241.8 L80,241.9 L85,242.0 L90,242.0 L95,242.0 L100,242.0 L105,242.0 L110,241.9 L115,241.8 L120,241.7 L125,241.5 L130,241.4 L135,241.2 L140,240.9 L145,240.6 L150,240.3 L155,240.0 L160,239.6 L165,239.2 L170,238.7 L175,238.2 L180,237.6 L185,237.0 L190,236.4 L195,235.7 L200,235.0 L205,234.3 L210,233.5 L210,237.2 L205,242.7 L200,247.8 L195,252.4 L190,256.4 L185,259.9 L180,262.9 L175,265.3 L170,267.4 L165,269.1 L160,270.4 L155,271.6 L150,272.5 L145,273.2 L140,273.8 L135,274.3 L130,274.7 L125,275.1 L120,275.3 L115,275.5 L110,275.7 L105,275.8 L100,275.9 L95,275.9 L90,275.9 L85,275.9 L80,275.9 L75,275.8 L70,275.7 L65,275.6 L60,275.5 L55,275.4 L50,275.2 L45,275.1 L40,274.9 L35,274.7 L30,274.5 L25,274.3 L20,274.1 Z" fill="#cfe3f5"/>
+  <polyline points="20,226.8 25,227.1 30,227.4 35,227.6 40,227.9 45,228.2 50,228.4 55,228.7 60,228.9 65,229.2 70,229.4 75,229.7 80,229.9 85,230.1 90,230.4 95,230.6 100,230.8 105,231.0 110,231.2 115,231.4 120,231.6 125,231.8 130,232.0 135,232.2 140,232.4 145,232.6 150,232.8 155,232.9 160,233.1 165,233.2 170,233.4 175,233.5 180,233.7 185,233.8 190,234.0 195,234.1 200,234.2 205,234.4 210,234.5 215,234.6 220,234.7 225,234.8 230,234.9 235,235.0 240,235.1 245,235.2 250,235.3 255,235.3 260,235.4 265,235.5 270,235.6 275,235.6 280,235.7 285,235.7 290,235.8 295,235.8 300,235.9 305,235.9 310,235.9 315,235.9 320,236.0 325,236.0 330,236.0 335,236.0 340,236.0 345,236.0 350,236.0 355,236.0 360,236.0 365,235.9 370,235.9 375,235.9 380,235.9 385,235.8 390,235.8 395,235.7 400,235.7 405,235.6 410,235.6 415,235.5 420,235.4 425,235.3 430,235.3 435,235.2 440,235.1 445,235.0 450,234.9 455,234.8 460,234.7 465,234.6 470,234.5 475,234.4 480,234.2 485,234.1 490,234.0 495,233.8 500,233.7 505,233.5 510,233.4 515,233.2 520,233.1 525,232.9 530,232.8 535,232.6 540,232.4 545,232.2 550,232.0 555,231.8 560,231.6 565,231.4 570,231.2 575,231.0 580,230.8 585,230.6 590,230.4 595,230.1 600,229.9 605,229.7 610,229.4 615,229.2 620,228.9 625,228.7 630,228.4 635,228.2 640,227.9 645,227.6 650,227.4 655,227.1 660,226.8" fill="none" stroke="#657384" stroke-width="2" stroke-dasharray="7 5"/>
+  <polyline points="20,240.1 25,240.3 30,240.5 35,240.7 40,240.9 45,241.1 50,241.3 55,241.4 60,241.5 65,241.7 70,241.8 75,241.8 80,241.9 85,242.0 90,242.0 95,242.0 100,242.0 105,242.0 110,241.9 115,241.8 120,241.7 125,241.5 130,241.4 135,241.2 140,240.9 145,240.6 150,240.3 155,240.0 160,239.6 165,239.2 170,238.7 175,238.2 180,237.6 185,237.0 190,236.4 195,235.7 200,235.0 205,234.3 210,233.5 215,232.7 220,231.8 225,230.9 230,230.0 235,229.1 240,228.2 245,227.2 250,226.3 255,225.3 260,224.3 265,223.4 270,222.4 275,221.5 280,220.6 285,219.6 290,218.8 295,217.9 300,217.1 305,216.3 310,215.5 315,214.7 320,214.0 325,213.3 330,212.7 335,212.1 340,211.5 345,210.9 350,210.4 355,209.9 360,209.4 365,209.0 370,208.6 375,208.2 380,207.8 385,207.5 390,207.1 395,206.8 400,206.5 405,206.2 410,205.9 415,205.7 420,205.4 425,205.2 430,205.0 435,204.7 440,204.5 445,204.3 450,204.1 455,203.9 460,203.7 465,203.5 470,203.3 475,203.1 480,202.9 485,202.7 490,202.6 495,202.4 500,202.2 505,202.0 510,201.8 515,201.6 520,201.4 525,201.2 530,201.0 535,200.8 540,200.6 545,200.4 550,200.2 555,200.0 560,199.8 565,199.6 570,199.4 575,199.2 580,198.9 585,198.7 590,198.5 595,198.2 600,198.0 605,197.8 610,197.5 615,197.3 620,197.0 625,196.7 630,196.5 635,196.2 640,195.9 645,195.7 650,195.4 655,195.1 660,194.8" fill="none" stroke="#1d62cc" stroke-width="2.5"/>
+  <g font-size="13" fill="#18212a">
+    <line x1="24" y1="22" x2="54" y2="22" stroke="#657384" stroke-width="2" stroke-dasharray="7 5"/><text x="62" y="26">Ellipsoid (WGS 84): smooth, mathematical</text>
+    <line x1="24" y1="44" x2="54" y2="44" stroke="#1d62cc" stroke-width="2.5"/><text x="62" y="48">Geoid: mean sea level, carried on under the land</text>
+    <rect x="24" y="58" width="30" height="12" fill="#e9e1d3" stroke="#a8977c"/><text x="62" y="69">Ground</text>
+    <text x="40" y="268" fill="#365f8c">Sea</text>
+  </g>
+  <!-- antenna -->
+  <line x1="430" y1="99.0" x2="430" y2="83.0" stroke="#18212a" stroke-width="2"/>
+  <circle cx="430" cy="80.0" r="4" fill="#18212a"/>
+  <text x="370" y="69.0" font-size="13" fill="#18212a">Antenna</text>
+  <!-- leaders at the antenna's x -->
+  <g stroke="#657384" stroke-width="1" stroke-dasharray="2 3">
+    <line x1="430" y1="80.0" x2="580" y2="80.0"/>
+    <line x1="430" y1="205.0" x2="538" y2="205.0"/>
+    <line x1="430" y1="235.3" x2="580" y2="235.3"/>
+  </g>
+  <g stroke-width="2">
+    <line x1="530" y1="82.0" x2="530" y2="203.0" stroke="#0f766e" marker-start="url(#hts-arrH)" marker-end="url(#hts-arrH)"/>
+    <line x1="530" y1="207.0" x2="530" y2="233.3" stroke="#b7791f" marker-start="url(#hts-arrN)" marker-end="url(#hts-arrN)"/>
+    <line x1="572" y1="82.0" x2="572" y2="233.3" stroke="#18212a" marker-start="url(#hts-arrh)" marker-end="url(#hts-arrh)"/>
+  </g>
+  <g font-size="14" font-weight="600">
+    <text x="512" y="147.5" fill="#0f766e" text-anchor="end">H</text>
+    <text x="512" y="225.1" fill="#b7791f" text-anchor="end">N</text>
+    <text x="566" y="147.5" fill="#18212a" text-anchor="end">h</text>
+  </g>
+  <g font-size="12" fill="#657384">
+    <text x="668" y="26" text-anchor="end">Heights greatly exaggerated</text>
+  </g>
+  <defs>
+    <marker id="hts-arrH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#0f766e"/></marker>
+    <marker id="hts-arrN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#b7791f"/></marker>
+    <marker id="hts-arrh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#18212a"/></marker>
+  </defs>
+</svg>
+<figcaption>All three heights are measured on the same vertical line through the antenna. On the left the geoid dips below the ellipsoid, where <i>N</i> is negative.</figcaption>
+</figure>
+<p class="formula"><i>h</i> = <i>H</i> + <i>N</i>&emsp;or&emsp;<i>H</i> = <i>h</i> &minus; <i>N</i></p>
+<p>The receiver measures <i>h</i>, looks up <i>N</i> for its position, and reports <i>H</i> = <i>h</i> &minus; <i>N</i> as its altitude.</p>
+
+<h3>What the module reports</h3>
+<p>The module's GGA sentence carries both values (see the <a href="#" data-article="nmea">article on NMEA sentences</a>):</p>
+<pre><code>$GNGGA,161800.000,4807.03800,N,01131.00000,E,1,15,0.7,<strong>520.4,M</strong>,<strong>47.9,M</strong>,,*44</code></pre>
+<table>
+<thead><tr><th>On the GNSS tab</th><th>GGA field</th><th>Symbol</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Altitude</td><td>9: altitude above mean sea level</td><td><i>H</i></td><td>520.4&nbsp;m</td></tr>
+<tr><td>Geoid separation</td><td>11: geoid above the ellipsoid</td><td><i>N</i></td><td>47.9&nbsp;m</td></tr>
+<tr><td>(not shown)</td><td>their sum</td><td><i>h</i></td><td>568.3&nbsp;m</td></tr>
+</tbody>
+</table>
+<p>To get the ellipsoidal height, which some tools ask for, add the geoid separation to the altitude.</p>
+<p>A receiver doesn't compute <i>N</i>; it reads it from a geoid model stored in its firmware, a grid of values from a global model such as EGM96, interpolated to its position. The EGM96 values are published on a grid with a spacing of 15 arc-minutes, about 28&nbsp;km north to south. This module's documentation doesn't say which model it uses or at what resolution.</p>
+
+<h3>Why the altitude doesn't match the map</h3>
+<ul>
+<li><strong>Height is the noisiest part of a fix.</strong> Every satellite is above the antenna, so the vertical error is usually larger than the horizontal one; see the <a href="#" data-article="dop">article on DOP</a>. In Position stability, Std dev altitude is usually larger than Std dev east and north.</li>
+<li><strong>The module's geoid comes from a global model.</strong> A grid like EGM96's, with points about 28&nbsp;km apart, can't follow features of the geoid smaller than that.</li>
+<li><strong>Maps use national height systems.</strong> Countries define mean sea level in their own way, each with its own vertical datum and geoid model; in the United States, for example, the National Geodetic Survey's models convert ellipsoidal heights to the NAVD&nbsp;88 datum. A map height and a GNSS altitude can differ for this reason alone.</li>
+<li><strong>The antenna isn't the ground.</strong> The module reports the height of the antenna, wherever it is mounted.</li>
+</ul>
+
+<h3>References</h3>
+<ol class="references">
+<li><a href="https://oceanservice.noaa.gov/facts/geoid.html">&ldquo;What is the geoid?&rdquo;</a>, National Ocean Service, NOAA. What the geoid is and why gravity makes it uneven.</li>
+<li><a href="https://cddis.nasa.gov/926/egm96/doc/S11.HTML">&ldquo;The EGM96 Geoid Undulation with Respect to the WGS84 Ellipsoid&rdquo;</a>, section 11 of <cite>The Development of the Joint NASA GSFC and NIMA Geopotential Model EGM96</cite>, NASA/TP-1998-206861. The relation <i>H</i> = <i>h</i> &minus; <i>N</i> and the EGM96 grid.</li>
+<li>Dru Smith, <a href="https://www.ngs.noaa.gov/GEOID/tech2.html">&ldquo;Technical Notes on Geoid Undulations&rdquo;</a>, National Geodetic Survey, NOAA, 1997. Why geoid heights depend on the choice of ellipsoid and datum. The model names are from 1997; the principles still hold.</li>
+<li><a href="https://en.wikipedia.org/wiki/Geoid">&ldquo;Geoid&rdquo;</a>, <cite>Wikipedia</cite>. The range of geoid heights, and how receivers use a stored geoid grid.</li>
+</ol>
+</article>

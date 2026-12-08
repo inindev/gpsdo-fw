@@ -1,0 +1,138 @@
+<article class="learn-article" data-title="NMEA 0183 sentences">
+<p class="lead">The GPS module reports everything it knows as lines of plain text called sentences, in the format of the NMEA 0183 standard. The GPSDO passes them through to the PC Communication Port, and the GNSS tab decodes them. The NMEA counters on the Monitor tab count these lines.</p>
+
+<p>NMEA 0183 is a standard of the National Marine Electronics Association, first written for ships' instruments. It specifies a serial bus at 4800 baud; GPS modules usually run faster, and this one talks to the GPSDO at 9600 baud. The current version is 4.30, published in December 2023. The standard itself is sold by the NMEA; the free descriptions listed under References are how most people learn it.</p>
+
+<h3>Anatomy of a sentence</h3>
+<figure>
+<svg class="figure-svg" viewBox="0 0 720 168" role="img" aria-labelledby="nmea-fig1-title">
+  <title id="nmea-fig1-title">The sentence $GNZDA,161800.000,08,12,2026,00,00*4B with its parts labelled</title>
+  <g font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="22" font-weight="600">
+    <text x="40" y="74" textLength="15" lengthAdjust="spacingAndGlyphs" fill="#b42318">$</text>
+    <text x="55" y="74" textLength="30" lengthAdjust="spacingAndGlyphs" fill="#1d62cc">GN</text>
+    <text x="85" y="74" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#0f766e">ZDA</text>
+    <text x="130" y="74" textLength="420" lengthAdjust="spacingAndGlyphs" fill="#18212a">,161800.000,08,12,2026,00,00</text>
+    <text x="550" y="74" textLength="15" lengthAdjust="spacingAndGlyphs" fill="#b7791f">*</text>
+    <text x="565" y="74" textLength="30" lengthAdjust="spacingAndGlyphs" fill="#b7791f">4B</text>
+  </g>
+  <rect x="602" y="56" width="46" height="24" rx="4" fill="#f4f6f8" stroke="#d8e0e8"/>
+  <text x="625" y="72" text-anchor="middle" font-size="11" fill="#657384">CR LF</text>
+  <g fill="none" stroke="#657384" stroke-width="1.2">
+    <path d="M131 52 V46 H549 V52"/>
+    <line x1="340" y1="46" x2="340" y2="40"/>
+    <line x1="625" y1="56" x2="625" y2="40"/>
+    <path d="M41 82 V86 H54 V82"/><line x1="47.5" y1="86" x2="47.5" y2="140"/>
+    <path d="M56 82 V86 H84 V82"/><line x1="70" y1="86" x2="70" y2="117"/>
+    <path d="M86 82 V86 H129 V82"/><line x1="107.5" y1="86" x2="107.5" y2="94"/>
+    <path d="M551 82 V86 H564 V82"/><line x1="557.5" y1="86" x2="557.5" y2="94"/>
+    <path d="M566 82 V86 H594 V82"/><line x1="580" y1="86" x2="580" y2="117"/>
+  </g>
+  <g font-size="13" fill="#18212a">
+    <text x="340" y="34" text-anchor="middle">Data fields, each after a comma: time, day, month, year, time zone</text>
+    <text x="625" y="34" text-anchor="middle">Ends the line</text>
+    <text x="100" y="108">ZDA: the sentence type (date and time)</text>
+    <text x="62" y="131">GN: the talker ID (more than one satellite system)</text>
+    <text x="40" y="154">$ starts every sentence</text>
+    <text x="566" y="108" text-anchor="end">* comes before the checksum</text>
+    <text x="572" y="131">4B: the checksum</text>
+  </g>
+</svg>
+<figcaption>A ZDA sentence from this GPSDO's module.</figcaption>
+</figure>
+<ul>
+<li>A sentence starts with <code>$</code>, followed by a two-letter <strong>talker ID</strong> (who is talking) and a three-letter <strong>sentence type</strong> (what it says).</li>
+<li>The data follows as fields separated by commas. A field with nothing between the commas is empty: the value isn't known or doesn't apply.</li>
+<li>After the data come <code>*</code> and two hexadecimal digits, the <strong>checksum</strong>, and the line ends with a carriage return and line feed.</li>
+<li>A sentence is at most 82 characters long, counting the <code>$</code> and the line ending.</li>
+</ul>
+
+<h3>Talker IDs</h3>
+<table>
+<thead><tr><th>ID</th><th>Satellite system</th></tr></thead>
+<tbody>
+<tr><td><code>GP</code></td><td>GPS (United States)</td></tr>
+<tr><td><code>GL</code></td><td>GLONASS (Russia)</td></tr>
+<tr><td><code>GA</code></td><td>Galileo (European Union)</td></tr>
+<tr><td><code>GB</code> or <code>BD</code></td><td>BeiDou (China)</td></tr>
+<tr><td><code>GQ</code></td><td>QZSS (Japan)</td></tr>
+<tr><td><code>GI</code></td><td>NavIC (India)</td></tr>
+<tr><td><code>GN</code></td><td>More than one system combined</td></tr>
+</tbody>
+</table>
+<p>This GPSDO's module uses GPS and BeiDou. It sends <code>GN</code> for sentences about the combined fix (GGA, GSA, RMC, ZDA), and <code>GP</code> or <code>BD</code> for the satellites of each system (GSV).</p>
+
+<h3>The checksum</h3>
+<p>The checksum is the exclusive OR (XOR) of the character codes of every character between the <code>$</code> and the <code>*</code>, written as two hexadecimal digits. For the sentence above:</p>
+<table class="compact">
+<thead><tr><th>Character</th><th>Code</th><th>Running XOR</th></tr></thead>
+<tbody>
+<tr><td><code>G</code></td><td>47</td><td>47</td></tr>
+<tr><td><code>N</code></td><td>4E</td><td>09</td></tr>
+<tr><td><code>Z</code></td><td>5A</td><td>53</td></tr>
+<tr><td><code>D</code></td><td>44</td><td>17</td></tr>
+<tr><td><code>A</code></td><td>41</td><td>56</td></tr>
+<tr><td>&hellip;</td><td></td><td></td></tr>
+<tr><td><code>0</code> (the last one)</td><td>30</td><td>4B</td></tr>
+</tbody>
+</table>
+<p>In JavaScript:</p>
+<pre><code>function nmeaChecksum(line) {
+  const body = line.slice(1, line.indexOf("*"));
+  let sum = 0;
+  for (const c of body) sum ^= c.charCodeAt(0);
+  return sum.toString(16).toUpperCase().padStart(2, "0");
+}
+nmeaChecksum("$GNZDA,161800.000,08,12,2026,00,00*4B"); // "4B"</code></pre>
+<p>The Monitor computes the checksum of every line it receives. If it matches, the line counts as <strong>NMEA valid</strong>; if not, the line was damaged on the way and counts as <strong>NMEA checksum bad</strong>, and the GNSS tab ignores it. One bad line when you connect is normal, because the first line usually arrives half-sent. A steady count means lines are being damaged: a wrong baud rate, a poor connection, or a module sending more than its baud rate can carry, which splices sentences together.</p>
+<p>XOR catches any single wrong character, but two errors in the same bit of two characters cancel out. It is a check against damage on the wire, not a guarantee.</p>
+
+<h3>The sentences the Monitor reads</h3>
+<table>
+<thead><tr><th>Type</th><th>What it carries</th><th>Shown on the GNSS tab as</th></tr></thead>
+<tbody>
+<tr><td><code>GGA</code></td><td>The fix: time, position, fix quality, satellites used, HDOP, altitude, geoid separation</td><td>Fix, Position, Altitude, Geoid separation, HDOP</td></tr>
+<tr><td><code>GSA</code></td><td>Fix mode (none, 2D, 3D), the satellites used, PDOP, HDOP and VDOP</td><td>Satellites used, PDOP / VDOP</td></tr>
+<tr><td><code>GSV</code></td><td>The satellites in view: each one's elevation, azimuth and signal strength, four per sentence</td><td>Sky plot, Signal strength, Satellites in view</td></tr>
+<tr><td><code>RMC</code></td><td>The &ldquo;recommended minimum&rdquo;: time, date, status, position, speed and course</td><td>Time, Date</td></tr>
+<tr><td><code>ZDA</code></td><td>UTC time and date with a four-digit year, and the local time zone</td><td>Time, Date</td></tr>
+<tr><td><code>TXT</code></td><td>Text messages; this module reports the state of its antenna, such as <code>ANTENNA OK</code></td><td>Antenna</td></tr>
+</tbody>
+</table>
+
+<h3>GGA, field by field</h3>
+<pre><code>$GNGGA,161800.000,4807.03800,N,01131.00000,E,1,15,0.7,520.4,M,47.9,M,,*44</code></pre>
+<table>
+<thead><tr><th>Field</th><th>Example</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>161800.000</code></td><td>UTC time of the fix, hhmmss.sss: 16:18:00.000</td></tr>
+<tr><td>2&ndash;3</td><td><code>4807.03800,N</code></td><td>Latitude, degrees and minutes: 48&deg; 07.038&prime; north</td></tr>
+<tr><td>4&ndash;5</td><td><code>01131.00000,E</code></td><td>Longitude, degrees and minutes: 11&deg; 31.000&prime; east</td></tr>
+<tr><td>6</td><td><code>1</code></td><td>Fix quality: 0 no fix, 1 GPS fix, 2 differential GPS fix, and higher values for RTK and other methods</td></tr>
+<tr><td>7</td><td><code>15</code></td><td>Satellites used in the fix</td></tr>
+<tr><td>8</td><td><code>0.7</code></td><td>HDOP (see the <a href="#" data-article="dop">article on DOP</a>)</td></tr>
+<tr><td>9&ndash;10</td><td><code>520.4,M</code></td><td>Altitude above mean sea level (the geoid), in metres</td></tr>
+<tr><td>11&ndash;12</td><td><code>47.9,M</code></td><td>Geoid separation: how far the geoid is above the WGS&nbsp;84 ellipsoid, in metres (see the <a href="#" data-article="heights">article on heights</a>)</td></tr>
+<tr><td>13&ndash;14</td><td>(empty)</td><td>Age and station of differential corrections, when they are used</td></tr>
+</tbody>
+</table>
+<p>The example's position is made up; the checksum is correct for it.</p>
+
+<h3>System and signal IDs</h3>
+<p>A receiver that uses several systems sends a GSA sentence for each, and without more information nothing says which system each one is about. Versions 4.10 and later add a <strong>system ID</strong> as the last field of GSA (1 GPS, 2 GLONASS, 3 Galileo, 4 BeiDou, 5 QZSS, 6 NavIC) and a <strong>signal ID</strong> as the last field of GSV. This module sends both. It sends two GSA sentences each second, one ending in <code>1</code> for its GPS satellites and one ending in <code>4</code> for BeiDou, and both carry the same PDOP, HDOP and VDOP, because the fix uses all of them together:</p>
+<pre><code>$GNGSA,A,3,03,04,08,09,16,26,27,28,31,,,,1.4,0.7,1.1,1*3B</code></pre>
+
+<h3>Proprietary sentences</h3>
+<p>Sentences that start with <code>$P</code> are proprietary: a manufacturer's own sentences, outside the standard, with the code of the manufacturer after the <code>P</code>. They use the same format and checksum. Two kinds appear on this port:</p>
+<ul>
+<li><code>$PCAS</code>: the module's own configuration commands, which the GPSDO sends to set it up.</li>
+<li><code>$PGDOS</code>, <code>$PGDOU</code> and <code>$PGDOC</code>: the GPSDO's own status frames, replies and commands. The Monitor tab counts the status frames as PGDOS valid and PGDOS invalid. They are described in the firmware's documentation, <code>doc/NMEA-0183-extention-PGDOx.md</code>.</li>
+</ul>
+<p>The GNSS tab ignores proprietary sentences; the Monitor tab reads the GPSDO's.</p>
+
+<h3>References</h3>
+<ol class="references">
+<li><a href="https://www.nmea.org/nmea-0183.html">&ldquo;NMEA 0183&rdquo;</a>, National Marine Electronics Association. The standard's owner: what it covers, the 4800-baud bus and the current version, 4.30.</li>
+<li>Eric S. Raymond, <a href="https://gpsd.gitlab.io/gpsd/NMEA.html">&ldquo;NMEA Revealed&rdquo;</a>, gpsd project. The most detailed free description of the sentences and their fields.</li>
+<li><a href="https://en.wikipedia.org/wiki/NMEA_0183">&ldquo;NMEA 0183&rdquo;</a>, <cite>Wikipedia</cite>. Sentence structure, the checksum, talker IDs and version history.</li>
+</ol>
+</article>

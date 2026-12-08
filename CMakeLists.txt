@@ -128,7 +128,11 @@ add_custom_command(
         ${MONITOR_SOURCE_DIR}/gnss.js
         ${MONITOR_SOURCE_DIR}/firmware.js
         ${MONITOR_SOURCE_DIR}/calibration.js
+        ${MONITOR_SOURCE_DIR}/help.js
         ${MONITOR_SOURCE_DIR}/settings.js
+        ${MONITOR_SOURCE_DIR}/learn/dop.html
+        ${MONITOR_SOURCE_DIR}/learn/nmea.html
+        ${MONITOR_SOURCE_DIR}/learn/heights.html
     COMMENT "Generating monitor page: gpsdo-monitor-${PROJECT_VERSION}.html"
 )
 add_custom_target(gpsdo-monitor ALL DEPENDS ${MONITOR_OUTPUT})

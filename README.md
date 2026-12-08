@@ -337,6 +337,8 @@ The draft's notes explain which file to use. Download and test the files from th
 
 GPSDO Monitor is a web page that shows the device state from the `$PGDOx` frames (turn `$PGDOx` on in the `GPS` menu), the GNSS receiver's fix, sky plot, signal strength and position, a serial terminal, a firmware updater (see [Updating over the serial port](#updating-over-the-serial-port)), the [OCXO calibration](./doc/ocxo-calibration.md), and a Settings dialog that sets the front panel's settings and saves them in the device. It talks to the device's PC Communication Port (pins `A2`/`A3`, see [GPS passthrough](#gps-uart-passthrough)) through a 3.3v usb-to-serial adapter.
 
+Click a label on the page, such as `PGDOS invalid` or `PDOP / VDOP`, to see what it means; it turns blue when you point at it. Click it again, click elsewhere or press Escape to close the explanation. Some explanations end with **Learn more…**, which opens a longer article in the page, on DOP, NMEA sentences or GNSS heights, with links to its sources.
+
 **`gpsdo-monitor-x.y.z.html` is the only file you need.** It is self-contained: open it in Chrome or Edge (they support Web Serial; Safari and Firefox don't), click `Connect` and pick the adapter's serial port. Get it from the release, or from `build/<preset>/` after a build.
 
 Its version, shown in the page header (for example `v1.0.0`), is the version it was built with. When it connects, the page compares it with the firmware's version and shows a banner when they differ: with an `Update firmware…` button when the firmware is older, or naming the page file to use when the page is older. Firmware before 1.2.1 doesn't report its version; the page then says it runs v1.2.0 or earlier.
