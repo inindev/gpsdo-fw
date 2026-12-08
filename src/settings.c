@@ -135,7 +135,7 @@ static bool set(setting_t s, int32_t v)
             ee_storage.gps_model = (uint8_t)v;
             return true;
         case ST_ALGO:       // a new algorithm starts with its default factor, as on the front panel
-            if (!in_range(v, CORRECTION_ALGO_DANKAR, CORRECTION_ALGO_ERIC_H_PLUS)) return false;
+            if (v != CORRECTION_ALGO_ERIC_H_PLUS && v != CORRECTION_ALGO_ININDEV) return false;
             if ((correction_algo_type)v != correction_algorithm) {
                 correction_factor    = get_default_correction_factor((correction_algo_type)v);
                 correction_algorithm = (correction_algo_type)v;

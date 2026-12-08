@@ -16,7 +16,7 @@ Columns:
   host_utc      host clock when the frame was read (ISO 8601, UTC)
   uptime_s      seconds since the device powered on (counted by its own PPS output, so it
                 keeps counting without GPS)
-  dev           '+' = adjusting, 'W' = warming up
+  dev           '+' = adjusting, 'W' = warming up, 'C' = OCXO calibration running
   gps           '+' = GPS locked, 'N' = no lock
   sats          satellites, from the device
   mean_ppb      128 s running mean frequency error (ppb), empty while unset
@@ -31,6 +31,11 @@ Columns:
   bad_frames    device's invalid GPS frame counter (saturates at 255)
   gps_ovf       device's GPS FIFO overflow counter
   comm_ovf      device's PC comm FIFO overflow counter
+  phase_ticks   device's sum of the per-second errors since the warm-up ended, in 70 MHz
+                counts: the OCXO's phase against the GPS PPS, with an arbitrary zero. Kept by
+                the device, so lost frames don't break it. Empty with earlier firmware.
+  tau_s         time constant of the inindev loop in seconds, 0 when it isn't running. Empty
+                with earlier firmware.
 """
 
 import argparse
@@ -44,7 +49,8 @@ UNSET = 0x7FFFFFFF
 PPB_PER_TICK_X100 = 1_000_000_000 * 100 / 70_000_000  # inst_ppb hundredths per 70 MHz tick
 
 COLUMNS = ["host_utc", "uptime_s", "dev", "gps", "sats", "mean_ppb", "inst_ppb", "err_ticks",
-           "pwm", "dpwm", "gap", "gga_q", "gga_sats", "hdop", "bad_frames", "gps_ovf", "comm_ovf"]
+           "pwm", "dpwm", "gap", "gga_q", "gga_sats", "hdop", "bad_frames", "gps_ovf", "comm_ovf",
+           "phase_ticks", "tau_s"]
 
 BAUD = {9600: termios.B9600, 19200: termios.B19200, 38400: termios.B38400,
         57600: termios.B57600, 115200: termios.B115200}
@@ -155,7 +161,8 @@ def main():
             if fields[0].endswith("GGA") and len(fields) >= 9:
                 gga = {"q": fields[6], "sats": fields[7], "hdop": fields[8]}
                 continue
-            if fields[0] != "PGDOS" or len(fields) != 8:
+            # 8 fields from earlier firmware, then PHASE and TAU
+            if fields[0] != "PGDOS" or len(fields) < 8:
                 continue
 
             try:
@@ -167,6 +174,12 @@ def main():
                 pwm = int(fields[6], 16)
                 errs = fields[7]
                 bad, govf, covf = int(errs[0:2], 16), int(errs[2:4], 16), int(errs[4:6], 16)
+                phase = ""
+                tau = ""
+                if len(fields) >= 10:
+                    phase = int(fields[8], 16)
+                    phase = phase - 2**32 if phase >= 2**31 else phase
+                    tau = int(fields[9], 16)
             except (ValueError, IndexError):
                 out.write(f"# unparsable: {line}\n")
                 continue
@@ -185,7 +198,7 @@ def main():
                 "" if mean is None else f"{mean / 100:.2f}",
                 "" if inst is None else f"{inst / 100:.2f}",
                 err_ticks, pwm, dpwm, gap,
-                gga["q"], gga["sats"], gga["hdop"], bad, govf, covf,
+                gga["q"], gga["sats"], gga["hdop"], bad, govf, covf, phase, tau,
             ]
             out.write(",".join(str(v) for v in row) + "\n")
             prev_uptime, prev_pwm = uptime, pwm

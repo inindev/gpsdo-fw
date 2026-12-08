@@ -1091,3 +1091,28 @@ tbody tr:last-child td {
   padding: 12px 16px;
   border-top: 1px solid var(--line);
 }
+
+/* Banner across the top of the page: a see-through tint of the tone's colour behind the text */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.banner[hidden] {
+  display: none;
+}
+
+.banner.warn {
+  background: rgba(183, 121, 31, 0.14);
+  border: 1px solid rgba(183, 121, 31, 0.35);
+  color: #6b4610;
+}
+
+.banner button {
+  flex: none;
+}

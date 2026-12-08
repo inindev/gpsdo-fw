@@ -23,6 +23,8 @@ const elements = {
   meanPpbValue: document.getElementById("meanPpbValue"),
   instPpbValue: document.getElementById("instPpbValue"),
   pwmValue: document.getElementById("pwmValue"),
+  phaseValue: document.getElementById("phaseValue"),
+  loopValue: document.getElementById("loopValue"),
   commErrorsValue: document.getElementById("commErrorsValue"),
   gapCount: document.getElementById("gapCount"),
   framesBody: document.getElementById("framesBody"),
@@ -127,9 +129,34 @@ function parseNmeaFrame(line) {
   };
 }
 
+function parseSigned32(text) {
+  if (!/^[0-9A-Fa-f]{8}$/.test(text)) {
+    return null;
+  }
+  const value = parseInt(text, 16);
+  return value >= 0x80000000 ? value - 0x100000000 : value;
+}
+
+// The OCXO's phase against the GPS PPS, from the sum of the per-second counts (1/70 MHz each)
+function formatPhase(counts) {
+  if (counts === null) {
+    return "--";
+  }
+  const ns = counts * 1e9 / 70e6;
+  return Math.abs(ns) >= 10000 ? `${(ns / 1000).toFixed(1)} µs` : `${Math.round(ns)} ns`;
+}
+
+function formatLoop(tau) {
+  if (tau === null) {
+    return "--";
+  }
+  return tau === 0 ? "Not running" : `τ ${tau} s`;
+}
+
 function parsePgdosFrame(payload, frame) {
   const fields = payload.split(",");
-  if (fields.length !== 8 || fields[0] !== "PGDOS") {
+  // 8 fields from earlier firmware; PHASE and TAU follow them now
+  if (fields.length < 8 || fields[0] !== "PGDOS") {
     return { ok: false, reason: "fields" };
   }
 
@@ -142,7 +169,7 @@ function parsePgdosFrame(payload, frame) {
   const errorsRaw = fields[7];
 
   if (
-    !/^[+WF][+NF]$/.test(status) ||
+    !/^[+WFC][+NF]$/.test(status) ||
     uptime === null ||
     satellites === null ||
     meanPpb === undefined ||
@@ -168,6 +195,8 @@ function parsePgdosFrame(payload, frame) {
       invalidGpsFrames: parseHex(errorsRaw.slice(0, 2), 2),
       gpsFifoOverflows: parseHex(errorsRaw.slice(2, 4), 2),
       pcCommFifoOverflows: parseHex(errorsRaw.slice(4, 6), 2),
+      phaseCounts: fields.length > 8 ? parseSigned32(fields[8]) : null,
+      tau: fields.length > 9 ? parseHex(fields[9], 4) : null,
       receivedAt: new Date()
     }
   };
@@ -244,6 +273,9 @@ function describeDeviceStatus(value) {
   if (value === "W") {
     return { label: "Warmup", tone: "warn" };
   }
+  if (value === "C") {
+    return { label: "Calibrating", tone: "warn" };
+  }
   return { label: "Fault", tone: "bad" };
 }
 
@@ -301,6 +333,8 @@ function renderMetrics() {
     elements.meanPpbValue.textContent = "--";
     elements.instPpbValue.textContent = "--";
     elements.pwmValue.textContent = "--";
+    elements.phaseValue.textContent = "--";
+    elements.loopValue.textContent = "--";
     elements.commErrorsValue.textContent = "--";
     elements.lastFrameAt.textContent = "No frame yet";
     return;
@@ -313,6 +347,8 @@ function renderMetrics() {
   elements.meanPpbValue.textContent = formatPpb(latest.meanPpb);
   elements.instPpbValue.textContent = formatPpb(latest.instantPpb);
   elements.pwmValue.textContent = String(latest.pwm);
+  elements.phaseValue.textContent = formatPhase(latest.phaseCounts);
+  elements.loopValue.textContent = formatLoop(latest.tau);
   elements.commErrorsValue.textContent = [
     formatCounter(latest.invalidGpsFrames),
     formatCounter(latest.gpsFifoOverflows),

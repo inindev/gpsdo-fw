@@ -46,14 +46,12 @@ Here is the menu tree :
   - `PWM`: the current PWM value
   - `Calib.`: shows the stored OCXO calibration (gain and zero point); press to run a new one. A GPSDO that has never been calibrated calibrates itself once it has run for 30 minutes and held a GPS fix for 10. See [OCXO calibration](./doc/ocxo-calibration.md).
   - `Warm-up duration`: press to set the warmup duration in seconds (time to wait after boot to let the OCXO warm-up before starting PWM correction; 100 s by default)
-  - `Algorithm selection`: press to select the algorithm used to adjust PWM value; there are 4 available algorithms:
-      - `Eric-H`: Based on ppm value rather than frequency error (uses 128s rolling average rather than instant values)
-      - `Eric-H+`(default): Eric-H algorithm modified for control loop overshoot suppression
-      - `Dankar`: Original code from Dankar using square value of instant frequency error as PWM correction
-      - `Fredzo`: Same logic as dankar's, but with faster correction when frequency error is >= 2
-  - `Correction factor`: press to adjust the responsiveness of the correction algorithm :
-      - For `Eric-H` and `Eric-H+` algorithms, the default correction factor is 300, increasing it will slow down the PWM adjustment
-      - For `Dankar` and `Fredzo` algorithms, the default correction factor is 10, a value below 10 will slow down PWM adjustment and a value above 10 will speed it up
+  - `Algorithm selection`: press to select the algorithm that adjusts the PWM (see [Frequency correction](./doc/correction-algorithms.md)):
+      - `inindev` (default): locks the OCXO's phase to the GPS PPS with a PI loop set from the [OCXO calibration](./doc/ocxo-calibration.md)'s gain
+      - `Eric H+`: steers the frequency from its 128-second mean, with overshoot suppression
+  - `Correction factor` (`Tau s` with `inindev`): press to adjust how fast the algorithm corrects:
+      - For `inindev`, the loop's time constant: 100–4000 seconds, default 300. Longer averages out more GPS noise, shorter follows the OCXO's own wander more closely.
+      - For `Eric H+`, 10–600, default 300. Higher values correct more slowly.
   - `Millis`: the gap in milliseconds between GPS PPS reference and MCU calculated PPS (should be 0)
   - `PWM auto store`: press to set the PWM auto-store status (when set to `ON`, PWM value will be applied to the settings the first time PPB mean value reaches 0)
   - `PPS auto resync`: press to set the PPS auto-resync status (when set to `ON`, MCU Controlled PPS output will automatically be resynced to GPS PPS Output the first time PPB mean value reaches 0)
@@ -140,7 +138,7 @@ To do so, you only need to remove the 4 screws at the top left and right sides o
 You now have access to the bluepill board, but you need to bend the 4 pins of the programming interface header to the top so that you can plug Dupont wires to that header:
 ![Bend pins](./doc/st-link-connection.jpg)
 
-You can now launch the [STM32CubeProgrammer software](https://www.st.com/en/development-tools/stm32cubeprog.html) click `Connect`, click `Open File`, select the `gpsdo.bin` file downloaded in the [Release section](./../../releases) and hit `Download` in STM32CubeProgrammer:
+You can now launch the [STM32CubeProgrammer software](https://www.st.com/en/development-tools/stm32cubeprog.html) click `Connect`, click `Open File`, select the `gpsdo-x.y.z-AutoSave.bin` or `gpsdo-x.y.z-ManualSave.bin` file (see [Firmware Variants](#firmware-variants)) downloaded in the [Release section](./../../releases) and hit `Download` in STM32CubeProgrammer:
 ![STM32CubeProgrammer](./doc/stm32-cube-programmer.png)
 
 For video instructions, you can check [Tony Albus's BH3SAP GPSDO review at 7'20''](https://www.youtube.com/watch?v=FxD5QzaOiZ4&t=440s): 
@@ -292,7 +290,7 @@ The device is built around a [Bluepill board](https://os.mbed.com/users/hudakz/c
 
 The MCU's PLL multiplies the 10 MHz OCXO clock up to 70 MHz. TIM1 counts this clock and captures its count at each PPS pulse from the GPS module, so the firmware knows how many clock cycles passed in every second: 70,000,000 when the OCXO is exactly on 10 MHz. One cycle of difference is 14.3 ppb.
 
-After the warmup time, the selected algorithm (`Algorithm selection` in the [PPB menu](#ppb-menu)) adjusts the PWM from this error: `Dankar` and `Fredzo` from each second's count, `Eric-H` and `Eric-H+` from the 128-second mean.
+After the warmup time, the selected algorithm (`Algorithm selection` in the [PPB menu](#ppb-menu)) adjusts the PWM from this error: `inindev` from the phase (the running sum of the per-second errors), `Eric-H+` from the 128-second mean. [Frequency correction](./doc/correction-algorithms.md) explains both, with measurements.
 
 The displayed PPB error is the mean over the last 128 seconds: the clock cycles counted in that time compared with the expected 128 × 70,000,000.
 

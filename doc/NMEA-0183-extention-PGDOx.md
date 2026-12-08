@@ -5,7 +5,7 @@ The GPSDO device sends a `$PGDOS` NMEA-0183 frame to the PC Communication Port a
 ## Frame format
 
 ```text
-$PGDOS,<STATE>,<UPTIME>,<NUM_SATS>,<ERR_MEAN>,<ERR_INST>,<PWM>,<COMM_ERRORS>*CS\r\n
+$PGDOS,<STATE>,<UPTIME>,<NUM_SATS>,<ERR_MEAN>,<ERR_INST>,<PWM>,<COMM_ERRORS>,<PHASE>,<TAU>*CS\r\n
 ```
 
 `CS` is the NMEA checksum: an 8-bit XOR of all characters between `$` and `*`, encoded as two uppercase hexadecimal characters.
@@ -21,6 +21,11 @@ $PGDOS,<STATE>,<UPTIME>,<NUM_SATS>,<ERR_MEAN>,<ERR_INST>,<PWM>,<COMM_ERRORS>*CS\
 | `ERR_INST` | 8 chars | Last calculated frequency error in ppb/100, encoded as a 32-bit signed integer in uppercase hex. `7FFFFFFF` means unset. |
 | `PWM` | 4 chars | OCXO control PWM value, encoded as a 16-bit unsigned integer in uppercase hex. |
 | `COMM_ERRORS` | 6 chars | Three 8-bit communication error counters in uppercase hex. |
+| `PHASE` | 8 chars | Sum of the per-second frequency errors since the warm-up ended, in counts of 1/70 MHz (14.29 ns), encoded as a 32-bit signed integer in uppercase hex: the OCXO's phase against the GPS PPS, with an arbitrary zero. Sent with every algorithm. |
+| `TAU` | 4 chars | Time constant of the inindev loop in seconds, encoded as a 16-bit unsigned integer in uppercase hex; `0000` while it isn't running (another algorithm, warm-up, calibration, PWM hold). |
+
+Earlier firmware sends the frame without `PHASE` and `TAU`. A parser should accept 8 or more
+fields.
 
 ## STATE
 
@@ -38,7 +43,7 @@ Device state values:
 | `+` | Normal operation. |
 | `W` | Warmup. |
 | `C` | OCXO calibration running: the PWM is held, the outputs are not disciplined. |
-| `F` | Error or fault. |
+| `F` | Error or fault. Not sent by this firmware. |
 
 GPS state values:
 
@@ -46,7 +51,7 @@ GPS state values:
 | --- | --- |
 | `+` | GPS lock. |
 | `N` | No GPS lock. |
-| `F` | Error or fault. |
+| `F` | Error or fault. Not sent by this firmware. |
 
 ## COMM_ERRORS
 
@@ -108,7 +113,7 @@ page's Settings dialog uses these commands. Values are decimal.
 | Command | Answers | Effect |
 | --- | --- | --- |
 | `$PGDOC,GET*hh` | `SET` for each setting, then `SETEND,<auto-save>` | Reports every setting. `auto-save` is 1 for the `AutoSave` firmware, 0 for `ManualSave`. |
-| `$PGDOC,SET,<name>,<value>*hh` | `SET,<name>,<value>`, or `SETERR,<name>` | Sets one setting at once, with the value rounded as the front panel does, and answers with the value now in use. `SETERR` when the name is unknown, the value out of range, or the GPS module can't use the baud rate. Not written to flash yet. |
+| `$PGDOC,SET,<name>,<value>*hh` | `SET,<name>,<value>`, or `SETERR,<name>` | Sets one setting at once, with the value rounded as the front panel does, and answers with the value now in use. `SETERR` when the name is unknown, the value out of range, or the GPS module can't use the baud rate. Not written to flash yet, but any later write of the settings stores it too, including the writes the `AutoSave` firmware makes by itself (for example when the boot screen changes). |
 | `$PGDOC,SAVE*hh` | `SAVED`, or `SAVEERR` when writing to flash failed | Writes the settings to flash, in both firmware variants. A new `commbaud` takes effect after this answer, so the answer still comes at the old rate. |
 
 Answers are `$PGDOU,<answer>*hh`.
@@ -125,14 +130,14 @@ Answers are `$PGDOU,<answer>*hh`.
 | `trendh` | Trend: Horizontal scale | Seconds per column: 1, 2, 4, 8, 16, 32 or 64 (others round up to one of these) |
 | `gpsbaud` | GPS: GPS BR | 9600, 19200, 38400, 57600, 115200, 230400, 460800 or 921600; the ATGM336H takes up to 115200. The GPS module is told to change too. |
 | `gpsmodel` | GPS: Model | 0 ATGM336H, 1 NEO-6M, 2 NEO-M9N, 3 Auto. Detection at start replaces it. |
-| `algo` | PPB: Algorithm selection | 0 Dankar, 1 Fredzo, 2 Eric-H, 3 Eric-H+. A new algorithm starts with its default factor. |
-| `factor` | PPB: Correction factor | 1–60 for Dankar and Fredzo, 10–600 for Eric-H and Eric-H+ |
+| `algo` | PPB: Algorithm selection | 3 Eric-H+, 4 inindev. A new algorithm starts with its default factor. |
+| `factor` | PPB: Correction factor | inindev: time constant in seconds, 100–4000 (default 300); Eric-H+: 10–600 (default 300) |
 | `warmup` | PPB: Warm-up duration | Seconds, 0–1000 |
 | `lock` | PPB: PPB Lock Threshold | ppb/100, 0–1000 |
 | `pwmsave` | PPB: PWM auto store | 0 off, 1 on |
 | `ppssync` | PPS: Sync. | 0 off, 1 on |
 | `ppsdelay` | PPS: Delay | Seconds, 1–3600 |
-| `ppsthr` | PPS: Threshold | Clock cycles of 100 ns, 100–1000000 |
+| `ppsthr` | PPS: Threshold | 70 MHz clock cycles (14.29 ns), 100–1000000 |
 | `ppsauto` | PPB: PPS auto resync | 0 off, 1 on |
 | `commbaud` | GPS: PC BR | As `gpsbaud`, all eight rates |
 | `pgdox` | GPS: $PGDOx | 0 off, 1 on: the `$PGDOS` sentence every second. Answers to commands are always sent. |

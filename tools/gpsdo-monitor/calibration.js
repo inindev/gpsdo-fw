@@ -171,7 +171,7 @@ const elements = {
   stored: $("calStored"), startBtn: $("calStartBtn"), cancelBtn: $("calCancelBtn"), progress: $("calProgress"),
   status: $("calStatus"), live: $("calLiveChart"), resultSection: $("calResultSection"), lin: $("calLinChart"),
   rows: $("calResultRows"), advice: $("calAdvice"), saveBtn: $("calSaveBtn"), discardBtn: $("calDiscardBtn"),
-  longerBtn: $("calLongerBtn"), tooltip: $("calTooltip"), decide: $("calDecide"), storedHead: $("calStoredHead")
+  longerBtn: $("calLongerBtn"), tooltip: $("calTooltip"), banner: $("calBanner"), bannerBtn: $("calBannerBtn"), decide: $("calDecide"), storedHead: $("calStoredHead")
 };
 
 const state = {
@@ -274,7 +274,7 @@ function handleReply(body) {
 }
 
 function handlePgdos(fields) {
-  // $PGDOS,<state>,<uptime>,<sats>,<mean>,<inst>,<pwm>,<errors>
+  // $PGDOS,<state>,<uptime>,<sats>,<mean>,<inst>,<pwm>,<errors>[,<phase>,<tau>]
   const uptime = parseInt(fields[2], 16);
   state.uptime = uptime;
   const calibrating = fields[1][0] === "C";
@@ -325,7 +325,13 @@ function scheduleRender() {
   }
 }
 
+// Across the top of the page while the connected GPSDO has no calibration stored
+function renderBanner() {
+  elements.banner.hidden = !(isConnected() && state.supported === true && state.stored === null);
+}
+
 function render() {
+  renderBanner();
   if (!elements.dialog.open) {
     updateButtons();
     return;
@@ -846,6 +852,7 @@ elements.openBtn.addEventListener("click", () => {
   render();
 });
 elements.closeBtn.addEventListener("click", () => elements.dialog.close());
+elements.bannerBtn.addEventListener("click", () => elements.openBtn.click());
 elements.dialog.addEventListener("close", () => { elements.tooltip.hidden = true; });
 window.addEventListener("resize", () => { if (elements.dialog.open) render(); });
 setInterval(() => { if (elements.dialog.open && state.running) renderProgress(); }, 1000);

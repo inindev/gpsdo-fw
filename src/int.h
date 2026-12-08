@@ -37,6 +37,9 @@ extern volatile bool     pwm_auto_save;
 extern volatile bool     update_trend;
 extern volatile uint8_t  pps_discard_count;
 extern volatile bool     gps_lock_status;
+// Sum of the per-second count errors since the warm-up ended: the OCXO's phase against the GPS
+// PPS in counts of 1/70 MHz, with an arbitrary origin ($PGDOS PHASE)
+extern volatile int32_t  phase_counts;
 extern          bool     ppb_lock_status;
 
 // For correction algorithms
@@ -45,7 +48,9 @@ extern          bool     ppb_lock_status;
 // PWM until one is saved (by a calibration, PWM auto-save or the PWM screen)
 #define DEFAULT_START_PWM      32000
 // Correction algorithms
-typedef enum { CORRECTION_ALGO_DANKAR, CORRECTION_ALGO_FREDZO, CORRECTION_ALGO_ERIC_H, CORRECTION_ALGO_ERIC_H_PLUS } correction_algo_type;
+// The values are stored in the settings and used by $PGDOC,SET,algo; 0-2 were Dankar, Fredzo
+// and Eric-H, which are gone (a stored 0-2 starts as inindev)
+typedef enum { CORRECTION_ALGO_ERIC_H_PLUS = 3, CORRECTION_ALGO_ININDEV = 4 } correction_algo_type;
 extern correction_algo_type correction_algorithm;
 extern uint32_t correction_factor;
 extern uint32_t warmup_time_seconds;

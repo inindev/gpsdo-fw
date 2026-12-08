@@ -133,8 +133,12 @@ void gpsdo(void)
     ee_storage.ppb_lock_threshold = ee_value_or_default(ee_storage.ppb_lock_threshold, 0, MAX_PPB_LOCK_THRESHOLD, DEFAULT_PPB_LOCK_THRESHOLD);
     ppb_lock_threshold = ee_storage.ppb_lock_threshold;
     // Correction algorithm
-    if (ee_storage.correction_algorithm == 0xff) {
-        ee_storage.correction_algorithm = CORRECTION_ALGO_ERIC_H_PLUS;
+    // Nothing stored, or an algorithm that no longer exists (0-2: Dankar, Fredzo, Eric-H): inindev,
+    // with its default factor
+    if (ee_storage.correction_algorithm != CORRECTION_ALGO_ERIC_H_PLUS &&
+        ee_storage.correction_algorithm != CORRECTION_ALGO_ININDEV) {
+        ee_storage.correction_algorithm = CORRECTION_ALGO_ININDEV;
+        ee_storage.correction_factor    = 0xffffffff;
     }
     correction_algorithm = ee_storage.correction_algorithm;
     // Correction factor

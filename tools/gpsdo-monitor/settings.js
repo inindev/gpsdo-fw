@@ -4,11 +4,10 @@
 const REPLY_TIMEOUT_MS = 1500;
 const BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
 const ATGM336H = 0;
-const ALGO_FACTOR = {     // [min, max, step, default] as the firmware allows
-  0: [1, 60, 1, 10],      // Dankar
-  1: [1, 60, 1, 10],      // Fredzo
-  2: [10, 600, 10, 300],  // Eric-H
-  3: [10, 600, 10, 300]   // Eric-H+
+const ININDEV = 4;
+const ALGO_FACTOR = {       // [min, max, step, default] as the firmware allows
+  3: [10, 600, 10, 300],    // Eric-H+
+  4: [100, 4000, 100, 300]  // inindev: time constant in seconds
 };
 
 const options = (pairs) => pairs.map(([value, text]) => ({ value, text }));
@@ -36,11 +35,16 @@ const GROUPS = [
   ] },
   { title: "Frequency correction", fields: [
     { name: "algo", label: "Algorithm", kind: "select",
-      options: options([[3, "Eric-H+ (default)"], [2, "Eric-H"], [1, "Fredzo"], [0, "Dankar"]]),
-      help: () => "Changing the algorithm sets its default correction factor." },
-    { name: "factor", label: "Correction factor", kind: "number", unit: "",
-      range: (v) => ALGO_FACTOR[v.algo] || ALGO_FACTOR[3],
-      help: (v) => (v.algo >= 2 ? "Higher values correct more slowly. Default 300." : "Lower values correct more slowly. Default 10.") },
+      options: options([[ININDEV, "inindev (default)"], [3, "Eric-H+"]]),
+      help: (v) => (v.algo === ININDEV
+        ? "Locks the OCXO's phase to the GPS with a PI loop set from the calibrated gain. Changing the algorithm sets its default factor."
+        : "Steers the frequency from its 128-second mean. Changing the algorithm sets its default factor.") },
+    { name: "factor", label: (v) => (v.algo === ININDEV ? "Time constant" : "Correction factor"), kind: "number",
+      unit: (v) => (v.algo === ININDEV ? "s" : ""),
+      range: (v) => ALGO_FACTOR[v.algo] || ALGO_FACTOR[ININDEV],
+      help: (v) => (v.algo === ININDEV
+        ? "How slowly the loop follows the GPS. Longer averages out more GPS noise, shorter follows the OCXO's own wander more closely. Default 300 s."
+        : "Higher values correct more slowly. Default 300.") },
     { name: "warmup", label: "Warm-up time", kind: "number", min: 0, max: 1000, step: 1, unit: "s",
       help: () => "Time after power-on before the correction starts." },
     { name: "lock", label: "Lock threshold", kind: "number", scale: 100, min: 0, max: 10, step: 0.05, unit: "ppb",
@@ -245,7 +249,7 @@ function buildField(field) {
   const id = `setting-${field.name}`;
   const label = document.createElement("label");
   label.htmlFor = id;
-  label.textContent = field.label;
+  label.textContent = typeof field.label === "function" ? field.label(v) : field.label;
   let input;
   const disabled = state.busy || (field.disabled ? field.disabled(v) : false);
 
@@ -293,10 +297,11 @@ function buildField(field) {
     const wrap = document.createElement("span");
     wrap.className = "settings-input";
     wrap.append(input);
-    if (field.unit) {
+    const unitText = typeof field.unit === "function" ? field.unit(v) : field.unit;
+    if (unitText) {
       const unit = document.createElement("span");
       unit.className = "muted";
-      unit.textContent = field.unit;
+      unit.textContent = unitText;
       wrap.append(unit);
     }
     row.append(label, wrap);
@@ -335,6 +340,11 @@ function updateButtons() {
 
 // --- Apply
 
+function fieldLabel(name) {
+  const field = FIELDS.find((f) => f.name === name);
+  return typeof field.label === "function" ? field.label(state.form) : field.label;
+}
+
 async function apply() {
   const names = changed();
   if (names.length === 0) return;
@@ -344,7 +354,7 @@ async function apply() {
   for (const name of names) {
     // The factor goes with the algorithm: the GPSDO already set the default when it changed
     if (name === "factor" && names.includes("algo") && state.form.factor === ALGO_FACTOR[state.form.algo][3]) continue;
-    setStatus(`Setting ${FIELDS.find((f) => f.name === name).label.toLowerCase()}…`, "neutral");
+    setStatus(`Setting ${fieldLabel(name).toLowerCase()}…`, "neutral");
     const answer = await ask(`PGDOC,SET,${name},${state.form[name]}`, (f) => (f[0] === "SET" || f[0] === "SETERR") && f[1] === name);
     if (!answer || answer[0] === "SETERR") failed.push(name);
   }
@@ -366,7 +376,7 @@ async function apply() {
   state.device = null;
   readSettings();
   await new Promise((r) => setTimeout(r, 400));
-  const labels = failed.map((n) => FIELDS.find((f) => f.name === n).label);
+  const labels = failed.map(fieldLabel);
   if (!saved || saved[0] !== "SAVED") {
     setStatus(saved ? "Applied, but writing to flash failed" : "No answer to the save", "fail");
   } else if (failed.length) {

@@ -4,6 +4,7 @@
 #include "tim.h"
 #include "menu.h"
 #include "cal.h"
+#include "inindev.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -44,6 +45,7 @@ volatile uint8_t  pps_discard_count = 0;
 
 // Lock outputs
 volatile bool     gps_lock_status  = false;
+volatile int32_t  phase_counts     = 0;
 bool              ppb_lock_status  = false;
 
 const char spinner[]   = "\1\2\3";
@@ -51,7 +53,7 @@ uint8_t    pps_spinner = 0;
 
 // For default PWM value
 // For correction algorythms
-correction_algo_type  correction_algorithm = CORRECTION_ALGO_FREDZO;
+correction_algo_type  correction_algorithm = CORRECTION_ALGO_ININDEV;
 uint32_t              correction_factor = 1;
 // Warmup time in seconds
 uint32_t warmup_time_seconds = 0;
@@ -103,17 +105,6 @@ void HAL_TIM_OC_DelayElapsedCallback(TIM_HandleTypeDef* htim)
     }
 }
 
-static int32_t compute_square_adjustment(int32_t error, uint32_t factor, uint32_t factor_increment)
-{
-    int32_t result = ((float)(abs(error) * error))*((factor/10)+factor_increment);
-    // Prevent from returning 0
-    if(result == 0) result = ((error>=0) ? 1 : -1);
-    // Limit adjustment to reasonable values
-    if(result > 1000) result = 1000;
-    if(result < -1000) result = -1000;
-    return result;
-}
-
 static void apply_adjustment(int32_t adjustment)
 {
     int32_t current = (int32_t)TIM1->CCR2;
@@ -128,54 +119,12 @@ static void apply_adjustment(int32_t adjustment)
     }
 }
 
-void dankar_correction_algo(int32_t current_error)
+// Eric-H+: steers the frequency from its 128 s mean, one PWM step every factor / |mean ppb x 100|
+// seconds (or mean / factor steps a second when larger), and only while the recent error has the
+// same sign as the mean (overshoot suppression). See doc/correction-algorithms.md.
+void eric_h_correction_algo(int32_t current_error)
 {
-    if (current_error != 0) {
-        // Use error^2 to adjust PWM for larger errors, but preserve sign.
-        // Make even smaller adjustments close to 0.
-        // This is all just guesses and should be investigated more fully.
-        int32_t adjustment = 0;
-
-        if (abs(current_error) > 10) {
-            adjustment = compute_square_adjustment(current_error,correction_factor,1);
-        } else if (abs(current_error) > 2) {
-            adjustment = compute_square_adjustment(current_error,correction_factor,0);
-        } else {
-            adjustment = current_error;
-        }
-        // Apply it
-        apply_adjustment(-adjustment);
-        ppb_correction = -adjustment;
-    }
-    else {
-        ppb_correction = 0;
-    }
-}
-
-void fredzo_correction_algo(int32_t current_error)
-{
-    if (current_error != 0) {
-        int32_t adjustment = 0;
-        if (abs(current_error) >= 16) {
-            adjustment = compute_square_adjustment(current_error,correction_factor,2);
-        } else if (abs(current_error) >= 8) {
-            adjustment = compute_square_adjustment(current_error,correction_factor,1);
-        } else if (abs(current_error) >= 2) {
-            adjustment = compute_square_adjustment(current_error,correction_factor,0);
-        } else {
-            adjustment = current_error;
-        }
-        // Apply it
-        apply_adjustment(-adjustment);
-        ppb_correction = -adjustment;
-    }
-    else {
-        ppb_correction = 0;
-    }
-}
-
-void eric_h_correction_algo(bool overshootSuppression, int32_t current_error)
-{
+    const bool overshootSuppression = true;
     const float  ema_a      = 0.33f;
     static float ema_err_hz = 0.0f;
 
@@ -273,28 +222,15 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
 
             if (allow_adjustment && !pwm_hold && !cal_busy())
             {   // No correction during warmup, nor while the PWM is held
-
-                // Choose from 4 correction algorithms :
-                // - Dankar (original code from Dankar + added correction factor defaulted to values that match the original code)
-                // - Fredzo (same logic as dankar's algo, but with faster correction when frequency error is >= 2)
-                // - Eric-H (algo based on ppm value rather than frequency error (uses 128s rolling average rather than instant values))
-                // - Eric-H+ (Eric-H algorithm modified for control loop overshoot suppression)
-                switch(correction_algorithm)
-                {
-                    case CORRECTION_ALGO_DANKAR:
-                        dankar_correction_algo(current_error);
-                        break;
-                    case CORRECTION_ALGO_ERIC_H:
-                        eric_h_correction_algo(false, current_error);
-                        break;
-                    case CORRECTION_ALGO_ERIC_H_PLUS:
-                        eric_h_correction_algo(true, current_error);
-                        break;
-                    default:
-                    case CORRECTION_ALGO_FREDZO:
-                        fredzo_correction_algo(current_error);
-                        break;
+                // (see doc/correction-algorithms.md)
+                if (correction_algorithm == CORRECTION_ALGO_ERIC_H_PLUS) {
+                    inindev_stop();
+                    eric_h_correction_algo(current_error);
+                } else {
+                    inindev_correction_algo(current_error);
                 }
+            } else {
+                inindev_stop();
             }
 
             // Save values for ppb and pps display
@@ -306,6 +242,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
             if (allow_adjustment) 
             {   // Also remove warmup samples from circular buffer
                 circbuf_add(&circular_buffer, current_error);
+                phase_counts += current_error;
                 if (num_samples < CIRCULAR_BUFFER_LEN)
                     num_samples++;
             }
@@ -336,59 +273,24 @@ void update_contrast()
     TIM1->CCR3 = pwm_value;
 }
 
+// Eric-H+: correction factor 300. inindev: time constant 300 s (see doc/correction-algorithms.md).
 uint32_t get_default_correction_factor(correction_algo_type algo)
 {
-    switch(algo)
-    {
-        case CORRECTION_ALGO_DANKAR:
-            return 10;
-            break;
-        case CORRECTION_ALGO_ERIC_H:
-        case CORRECTION_ALGO_ERIC_H_PLUS:
-            return 300;
-            break;
-        default:
-        case CORRECTION_ALGO_FREDZO:
-            return 10;
-            break;
-    }
+    if (algo == CORRECTION_ALGO_ERIC_H_PLUS) return 300;
+    return 300;
 }
 
+// Moves the factor by increment steps, within the algorithm's range: Eric-H+ 10-600 in steps of
+// 10, inindev 100-4000 s in steps of 100. An increment of 0 only clamps.
 uint32_t increment_correction_factor_value(correction_algo_type algo, uint32_t value, int increment)
 {
-    uint32_t minVal;
-    uint32_t maxVal;
-    uint32_t incFactor;
-    switch(algo)
-    {
-        case CORRECTION_ALGO_DANKAR:
-            minVal = 1;
-            maxVal = 60;
-            incFactor = 1;
-            break;
-        case CORRECTION_ALGO_ERIC_H:
-        case CORRECTION_ALGO_ERIC_H_PLUS:
-            minVal = 10;
-            maxVal = 600;
-            incFactor = 10;
-            break;
-        default:
-        case CORRECTION_ALGO_FREDZO:
-            minVal = 1;
-            maxVal = 60;
-            incFactor = 1;
-            break;
-    }
-    uint32_t new_factor = value + (incFactor*increment);
-    if(new_factor < minVal)
-    {
-        new_factor = minVal;
-    }
-    else if(new_factor > maxVal)
-    {
-        new_factor = maxVal;
-    }
-    return new_factor;
+    int32_t min_val = algo == CORRECTION_ALGO_ERIC_H_PLUS ? 10 : 100;
+    int32_t max_val = algo == CORRECTION_ALGO_ERIC_H_PLUS ? 600 : 4000;
+    int32_t step    = algo == CORRECTION_ALGO_ERIC_H_PLUS ? 10 : 100;
+    int64_t v       = (int64_t)value + (int64_t)step * increment;
+    if (v < min_val) v = min_val;
+    if (v > max_val) v = max_val;
+    return (uint32_t)v;
 }
 
 uint32_t get_default_warmup_time()

@@ -8,6 +8,8 @@
 #include "frequency.h"
 #include "fwupdate.h"
 #include "cal.h"
+#include "inindev.h"
+#include "int.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -769,7 +771,7 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
     int payload_len = snprintf(
         (char *)buffer,
         buffer_size,
-        "$PGDOS,%c%c,%08"PRIX32",%02X,%08"PRIX32",%08"PRIX32",%04"PRIX16",%02X%02X%02X",
+        "$PGDOS,%c%c,%08"PRIX32",%02X,%08"PRIX32",%08"PRIX32",%04"PRIX16",%02X%02X%02X,%08"PRIX32",%04"PRIX32,
         device_state,
         gps_state,
         device_uptime,
@@ -779,7 +781,9 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
         (uint16_t)TIM1->CCR2,
         gps_sat_u8(gps_invalid_frames),
         gps_sat_u8(gps_fifo_overflow_gps),
-        gps_sat_u8(gps_fifo_overflow_comm));
+        gps_sat_u8(gps_fifo_overflow_comm),
+        (uint32_t)phase_counts,
+        inindev_tau());
 
     if (payload_len < 0 || (size_t)payload_len >= buffer_size) {
         return false;

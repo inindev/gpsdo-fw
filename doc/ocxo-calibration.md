@@ -80,7 +80,8 @@ the steps at the same PWM level is the OCXO still drifting.
 
 At the end the page plots the frequency against the PWM:
 
-- **Points:** the five PWM levels, with error bars. Amber points have an error bar over 1 ppb.
+- **Points:** the seven steps at their five PWM levels, with error bars. The three steps at the
+  starting PWM are drawn side by side. Amber points have an error bar over 1 ppb.
 - **Fitted line:** its slope is the gain. The shaded band around it shows how well the gain is
   known: the narrower, the better.
 - **Dashed line:** the stored calibration, for comparison.
@@ -95,9 +96,10 @@ percent and the noise of a weak PPS are about the same size.
 
 ### Results
 
-The new and stored gain, zero point and drift are shown side by side, each with its uncertainty,
-for example `0.0244 ± 0.0003 ppb/step`. The checks below the values say whether the result is
-good, noisy or drifting.
+A table shows the stored and the new gain and zero point, with the change between them, and the
+new values' uncertainty, for example `0.02447 ± 0.00008`. It also shows the drift during the run
+and the largest residual of both calibrations. The advice below the table says whether the result
+is good, noisy or drifting.
 
 ## Getting a better result
 
@@ -201,8 +203,9 @@ change. Your unit's values will differ.
 - **One gain is used across the whole PWM range.** The calibration measures the gain within ±2Δ
   of the operating point, where the correction works. Far from it the gain can differ, and the
   linearity chart shows only the measured span.
-- **No correction algorithm uses the gain yet.** It is measured, stored and shown; the zero
-  point is used as the starting PWM.
+- **Only the inindev algorithm uses the gain.** It sets its loop gains from it
+  ([Frequency correction](correction-algorithms.md)); Eric-H+ doesn't use it. The zero point is
+  used as the starting PWM whatever the algorithm.
 - **Temperature and supply voltage are not tracked.** The calibration is valid for the conditions
   it ran in. A large change in room temperature or in the 5 V supply changes the gain and zero
   point slightly.

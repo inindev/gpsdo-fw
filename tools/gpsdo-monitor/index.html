@@ -35,6 +35,12 @@
   </header>
 
   <main>
+    <div id="calBanner" class="banner warn" role="status" hidden>
+      <span><strong>This GPSDO's OCXO isn't calibrated.</strong> Until it is, the inindev loop uses a typical
+        tuning gain. The GPSDO calibrates itself once it has run 30 minutes and held a GPS fix for 10, or you can start
+        a calibration now (about 21 minutes).</span>
+      <button id="calBannerBtn" type="button">Calibrate OCXO…</button>
+    </div>
     <nav class="tabs" aria-label="Application views">
       <button class="tab-button active" type="button" data-tab-target="monitorTab">Monitor</button>
       <button class="tab-button" type="button" data-tab-target="gnssTab">GNSS</button>
@@ -120,6 +126,14 @@
       <article class="metric">
         <span class="metric-label">OCXO control voltage</span>
         <strong id="pwmValue">--</strong>
+      </article>
+      <article class="metric" title="The OCXO's phase against the GPS PPS since the warm-up ended. Its zero is arbitrary: watch how it moves.">
+        <span class="metric-label">Phase</span>
+        <strong id="phaseValue">--</strong>
+      </article>
+      <article class="metric" title="The inindev loop's time constant. It starts at 100 s and doubles up to the setting.">
+        <span class="metric-label">inindev loop</span>
+        <strong id="loopValue">--</strong>
       </article>
       <article class="metric">
         <span class="metric-label">Communication errors</span>

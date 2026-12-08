@@ -710,25 +710,14 @@ static void menu_draw()
                     break;
                 case SCREEN_PPB_ALGO:
                     LCD_Puts(1, 0, menu_level == 1 ? "Algo.:":"Algo?");
-                    switch(displayed_correction_algorithm)
-                    {
-                        case CORRECTION_ALGO_DANKAR:
-                            LCD_Puts(0, 1, "Dankar");
-                            break;
-                        case CORRECTION_ALGO_ERIC_H:
-                            LCD_Puts(0, 1, "Eric H");
-                            break;
-                        case CORRECTION_ALGO_ERIC_H_PLUS:
-                            LCD_Puts(0, 1, "Eric H+");
-                            break;
-                        default:
-                        case CORRECTION_ALGO_FREDZO:
-                            LCD_Puts(0, 1, "Fredzo");
-                            break;
-                    }
+                    LCD_Puts(0, 1, displayed_correction_algorithm == CORRECTION_ALGO_ERIC_H_PLUS ? "Eric H+" : "inindev");
                     break;
                 case SCREEN_PPB_CORRECTION_FACTOR:
-                    LCD_Puts(1, 0, menu_level == 1 ? "Corr.F:":"Corr.F?");
+                    // inindev: the loop's time constant in seconds
+                    if (correction_algorithm == CORRECTION_ALGO_ININDEV)
+                        LCD_Puts(1, 0, menu_level == 1 ? "Tau s:":"Tau s?");
+                    else
+                        LCD_Puts(1, 0, menu_level == 1 ? "Corr.F:":"Corr.F?");
                     snprintf(screen_buffer, SCREEN_BUFFER_SIZE, "%ld", correction_factor);
                     LCD_Puts(0, 1, screen_buffer);
                     break;
@@ -1236,8 +1225,8 @@ void menu_run()
                     break;
                 case SCREEN_PPB_ALGO:
                     { // Update algorithm
-                    displayed_correction_algorithm =  (displayed_correction_algorithm + encoder_increment) % (CORRECTION_ALGO_ERIC_H_PLUS+1);
-                    if(displayed_correction_algorithm > CORRECTION_ALGO_ERIC_H_PLUS) displayed_correction_algorithm = CORRECTION_ALGO_ERIC_H_PLUS;
+                    // Two algorithms: any turn switches to the other
+                    displayed_correction_algorithm = displayed_correction_algorithm == CORRECTION_ALGO_ININDEV ? CORRECTION_ALGO_ERIC_H_PLUS : CORRECTION_ALGO_ININDEV;
                     LCD_Clear();
                     menu_force_redraw();
                     }

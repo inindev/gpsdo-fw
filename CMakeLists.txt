@@ -68,6 +68,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/cal.c
     src/pccmd.c
     src/settings.c
+    src/inindev.c
     src/eeprom.c
     src/frequency.c
     src/fwupdate.c
