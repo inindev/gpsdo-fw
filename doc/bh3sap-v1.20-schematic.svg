@@ -1,0 +1,428 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1330" viewBox="0 0 1640 1330" role="img" aria-labelledby="title desc">
+<title id="title">BH3SAP GPSDO Ver:1.20 board schematic</title>
+<desc id="desc">Power supply, OCXO, tuning filter, MCU clock, GPS header, 10 MHz output and front-panel connections, traced from board photos.</desc>
+<style>.w{fill:none;stroke:#1a1a1a;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.rw{fill:none;stroke:#b42318;stroke-width:2;stroke-dasharray:5 4}.wire{fill:none;stroke:#d92d20;stroke-width:4}.dot{fill:#1a1a1a}.box{fill:none;stroke:#98a2b3;stroke-width:1.2}.t{font:14px Helvetica,Arial,sans-serif;fill:#1a1a1a}.s{font:12px Helvetica,Arial,sans-serif;fill:#475467}.r{font:italic 12px Helvetica,Arial,sans-serif;fill:#b42318}.net{font:bold 13px Helvetica,Arial,sans-serif;fill:#175cd3}.h{font:bold 15px Helvetica,Arial,sans-serif;fill:#1a1a1a}.H{font:bold 21px Helvetica,Arial,sans-serif;fill:#1a1a1a}</style>
+<rect width="1640" height="1330" fill="#ffffff"/>
+<text x="30" y="38" text-anchor="start" class="H">BH3SAP 10 MHz GPSDO, Ver:1.20 (2023.9.9): board schematic</text>
+<text x="30" y="60" text-anchor="start" class="s">Traced from photos of both sides of one board. Solid = trace visible. Red = inferred or reported elsewhere, not visible in the photos. No value shown was measured.</text>
+<rect class="box" x="30" y="80" width="1580" height="250"/>
+<text x="44" y="105" text-anchor="start" class="h">Power</text>
+<rect class="w" x="50" y="145" width="70" height="60"/>
+<text x="85" y="172" text-anchor="middle" class="t">DC in</text>
+<text x="85" y="189" text-anchor="middle" class="s">jack</text>
+<polyline class="w" points="120,170 160,170"/>
+<polyline class="w" points="85,205 85,215"/>
+<polyline class="w" points="85,215 85,223"/>
+<polyline class="w" points="73,223 97,223"/>
+<polyline class="w" points="78,228 92,228"/>
+<polyline class="w" points="82,233 88,233"/>
+<rect class="w" x="160" y="155" width="50" height="30"/>
+<text x="185" y="175" text-anchor="middle" class="t">P2</text>
+<text x="185" y="202" text-anchor="middle" class="s">power switch</text>
+<polyline class="w" points="210,170 250,170"/>
+<polyline class="w" points="250,158 250,182 274,170 250,158"/>
+<polyline class="w" points="274,158 274,182"/>
+<text x="262" y="151" text-anchor="middle" class="t">D1</text>
+<text x="262" y="200" text-anchor="middle" class="s">diode</text>
+<polyline class="w" points="274,170 440,170"/>
+<circle cx="320" cy="170" r="3.5" class="dot"/>
+<polyline class="w" points="320,170 320,195"/>
+<polyline class="w" points="307,195 333,195"/>
+<polyline class="w" points="307,203 333,203"/>
+<polyline class="w" points="320,203 320,215"/>
+<polyline class="w" points="320,215 320,223"/>
+<polyline class="w" points="308,223 332,223"/>
+<polyline class="w" points="313,228 327,228"/>
+<polyline class="w" points="317,233 323,233"/>
+<text x="301" y="191" text-anchor="middle" class="s">+</text>
+<text x="337" y="196" text-anchor="start" class="t">C2</text>
+<text x="337" y="212" text-anchor="start" class="s">100 µF</text>
+<circle cx="395" cy="170" r="3.5" class="dot"/>
+<polyline class="w" points="395,170 395,195"/>
+<polyline class="w" points="382,195 408,195"/>
+<polyline class="w" points="382,203 408,203"/>
+<polyline class="w" points="395,203 395,215"/>
+<polyline class="w" points="395,215 395,223"/>
+<polyline class="w" points="383,223 407,223"/>
+<polyline class="w" points="388,228 402,228"/>
+<polyline class="w" points="392,233 398,233"/>
+<text x="412" y="196" text-anchor="start" class="t">C1</text>
+<text x="412" y="212" text-anchor="start" class="r">100 nF</text>
+<text x="412" y="227" text-anchor="start" class="r">(assumed)</text>
+<rect class="w" x="440" y="140" width="100" height="60"/>
+<text x="490" y="165" text-anchor="middle" class="t">U1</text>
+<text x="490" y="183" text-anchor="middle" class="s">7805-type</text>
+<polyline class="w" points="490,200 490,215"/>
+<polyline class="w" points="490,215 490,223"/>
+<polyline class="w" points="478,223 502,223"/>
+<polyline class="w" points="483,228 497,228"/>
+<polyline class="w" points="487,233 493,233"/>
+<polyline class="w" points="540,170 800,170"/>
+<circle cx="566" cy="170" r="3.5" class="dot"/>
+<polyline class="w" points="566,170 566,195"/>
+<polyline class="w" points="553,195 579,195"/>
+<polyline class="w" points="553,203 579,203"/>
+<polyline class="w" points="566,203 566,215"/>
+<polyline class="w" points="566,215 566,223"/>
+<polyline class="w" points="554,223 578,223"/>
+<polyline class="w" points="559,228 573,228"/>
+<polyline class="w" points="563,233 569,233"/>
+<text x="583" y="196" text-anchor="start" class="t">C3</text>
+<text x="583" y="212" text-anchor="start" class="r">100 nF</text>
+<text x="583" y="227" text-anchor="start" class="r">(assumed)</text>
+<circle cx="660" cy="170" r="3.5" class="dot"/>
+<polyline class="w" points="660,170 660,195"/>
+<polyline class="w" points="647,195 673,195"/>
+<polyline class="w" points="647,203 673,203"/>
+<polyline class="w" points="660,203 660,215"/>
+<polyline class="w" points="660,215 660,223"/>
+<polyline class="w" points="648,223 672,223"/>
+<polyline class="w" points="653,228 667,228"/>
+<polyline class="w" points="657,233 663,233"/>
+<text x="641" y="191" text-anchor="middle" class="s">+</text>
+<text x="677" y="196" text-anchor="start" class="t">C4</text>
+<text x="677" y="212" text-anchor="start" class="s">100 µF</text>
+<circle cx="735" cy="170" r="3.5" class="dot"/>
+<polyline class="w" points="735,170 735,158"/>
+<polyline class="w" points="724,158 746,158"/>
+<text x="735" y="152" text-anchor="middle" class="t">+5V</text>
+<polyline class="w" points="800,170 800,140 860,140"/>
+<circle cx="800" cy="170" r="3.5" class="dot"/>
+<polyline class="w" points="800,170 800,220 1180,220"/>
+<path class="w" d="M860,140 h6 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 h6"/>
+<text x="890" y="126" text-anchor="middle" class="t">L1</text>
+<text x="890" y="160" text-anchor="middle" class="s">10 µH</text>
+<polyline class="w" points="920,140 1500,140"/>
+<text x="1508" y="145" text-anchor="start" class="net">+5V_OCXO</text>
+<circle cx="980" cy="140" r="3.5" class="dot"/>
+<polyline class="w" points="980,140 980,165"/>
+<polyline class="w" points="967,165 993,165"/>
+<polyline class="w" points="967,173 993,173"/>
+<polyline class="w" points="980,173 980,185"/>
+<polyline class="w" points="980,185 980,193"/>
+<polyline class="w" points="968,193 992,193"/>
+<polyline class="w" points="973,198 987,198"/>
+<polyline class="w" points="977,203 983,203"/>
+<text x="961" y="161" text-anchor="middle" class="s">+</text>
+<text x="997" y="166" text-anchor="start" class="t">C16</text>
+<text x="997" y="182" text-anchor="start" class="s">2200 µF</text>
+<polyline class="w" points="1100,140 1100,141"/>
+<circle cx="1330" cy="140" r="3.5" class="dot"/>
+<polyline class="w" points="1330,140 1330,165"/>
+<polyline class="w" points="1317,165 1343,165"/>
+<polyline class="w" points="1317,173 1343,173"/>
+<polyline class="w" points="1330,173 1330,185"/>
+<polyline class="w" points="1330,185 1330,193"/>
+<polyline class="w" points="1318,193 1342,193"/>
+<polyline class="w" points="1323,198 1337,198"/>
+<polyline class="w" points="1327,203 1333,203"/>
+<text x="1311" y="161" text-anchor="middle" class="s">+</text>
+<text x="1347" y="166" text-anchor="start" class="t">C15</text>
+<text x="1347" y="182" text-anchor="start" class="s">10 µF</text>
+<circle cx="1410" cy="140" r="3.5" class="dot"/>
+<polyline class="w" points="1410,140 1410,165"/>
+<polyline class="w" points="1397,165 1423,165"/>
+<polyline class="w" points="1397,173 1423,173"/>
+<polyline class="w" points="1410,173 1410,185"/>
+<polyline class="w" points="1410,185 1410,193"/>
+<polyline class="w" points="1398,193 1422,193"/>
+<polyline class="w" points="1403,198 1417,198"/>
+<polyline class="w" points="1407,203 1413,203"/>
+<text x="1427" y="166" text-anchor="start" class="t">C14</text>
+<text x="1427" y="182" text-anchor="start" class="r">100 nF</text>
+<text x="1427" y="197" text-anchor="start" class="r">(assumed)</text>
+<text x="1200" y="130" text-anchor="middle" class="r">C14/C15 trace runs under the OCXO</text>
+<polyline class="w" points="1180,220 1205,220"/>
+<circle cx="1120" cy="220" r="3.5" class="dot"/>
+<polyline class="w" points="1120,220 1120,245"/>
+<polyline class="w" points="1107,245 1133,245"/>
+<polyline class="w" points="1107,253 1133,253"/>
+<polyline class="w" points="1120,253 1120,265"/>
+<polyline class="w" points="1120,265 1120,273"/>
+<polyline class="w" points="1108,273 1132,273"/>
+<polyline class="w" points="1113,278 1127,278"/>
+<polyline class="w" points="1117,283 1123,283"/>
+<text x="1137" y="246" text-anchor="start" class="t">C5</text>
+<text x="1137" y="262" text-anchor="start" class="r">100 nF</text>
+<text x="1137" y="277" text-anchor="start" class="r">(assumed)</text>
+<path class="w" d="M1205,220 h6 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 h6"/>
+<text x="1235" y="206" text-anchor="middle" class="t">L2</text>
+<text x="1235" y="240" text-anchor="middle" class="s">18 µH</text>
+<polyline class="w" points="1265,220 1500,220"/>
+<text x="1508" y="225" text-anchor="start" class="net">+5V_U5</text>
+<circle cx="1308" cy="220" r="3.5" class="dot"/>
+<polyline class="w" points="1308,220 1308,245"/>
+<polyline class="w" points="1295,245 1321,245"/>
+<polyline class="w" points="1295,253 1321,253"/>
+<polyline class="w" points="1308,253 1308,265"/>
+<polyline class="w" points="1308,265 1308,273"/>
+<polyline class="w" points="1296,273 1320,273"/>
+<polyline class="w" points="1301,278 1315,278"/>
+<polyline class="w" points="1305,283 1311,283"/>
+<text x="1325" y="246" text-anchor="start" class="t">C7</text>
+<text x="1325" y="262" text-anchor="start" class="r">100 nF</text>
+<text x="1325" y="277" text-anchor="start" class="r">(assumed)</text>
+<circle cx="1410" cy="220" r="3.5" class="dot"/>
+<polyline class="w" points="1410,220 1410,245"/>
+<polyline class="w" points="1397,245 1423,245"/>
+<polyline class="w" points="1397,253 1423,253"/>
+<polyline class="w" points="1410,253 1410,265"/>
+<polyline class="w" points="1410,265 1410,273"/>
+<polyline class="w" points="1398,273 1422,273"/>
+<polyline class="w" points="1403,278 1417,278"/>
+<polyline class="w" points="1407,283 1413,283"/>
+<text x="1391" y="241" text-anchor="middle" class="s">+</text>
+<text x="1427" y="246" text-anchor="start" class="t">C6</text>
+<text x="1427" y="262" text-anchor="start" class="s">10 µF</text>
+<rect class="box" x="30" y="350" width="500" height="330"/>
+<text x="44" y="375" text-anchor="start" class="h">OCXO</text>
+<rect class="w" x="170" y="400" width="190" height="230"/>
+<text x="265" y="470" text-anchor="middle" class="t">OX256B-T-LU-V</text>
+<text x="265" y="488" text-anchor="middle" class="s">(or Isotemp 143-141)</text>
+<polyline class="w" points="360,425 420,425"/>
+<text x="426" y="430" text-anchor="start" class="net">+5V_OCXO</text>
+<text x="352" y="430" text-anchor="end" class="s">5  +VDC</text>
+<polyline class="w" points="360,515 420,515"/>
+<text x="426" y="520" text-anchor="start" class="net">RF_10MHZ</text>
+<text x="352" y="520" text-anchor="end" class="s">1  RF</text>
+<polyline class="w" points="170,515 120,515"/>
+<text x="114" y="520" text-anchor="end" class="net">EFC</text>
+<text x="178" y="520" text-anchor="start" class="s">3  EFC</text>
+<polyline class="w" points="265,630 265,638"/>
+<polyline class="w" points="265,638 265,646"/>
+<polyline class="w" points="253,646 277,646"/>
+<polyline class="w" points="258,651 272,651"/>
+<polyline class="w" points="262,656 268,656"/>
+<text x="265" y="622" text-anchor="middle" class="s">2  GND</text>
+<polyline class="w" points="360,585 385,585"/>
+<text x="352" y="590" text-anchor="end" class="s">4  Vref</text>
+<text x="390" y="590" text-anchor="start" class="r">no trace visible</text>
+<text x="45" y="655" text-anchor="start" class="s">Pin names: Isotemp 143 "A"</text>
+<text x="45" y="671" text-anchor="start" class="s">pinout, which this board fits</text>
+<rect class="box" x="550" y="350" width="1060" height="330"/>
+<text x="564" y="375" text-anchor="start" class="h">OCXO tuning (EFC)</text>
+<text x="640" y="525" text-anchor="end" class="net">PA9 (PWM)</text>
+<polyline class="w" points="648,520 800,520"/>
+<circle cx="740" cy="520" r="3.5" class="dot"/>
+<polyline class="w" points="740,460 740,468"/>
+<polyline class="w" points="740,468 733,473.5 747,479 733,484.5 747,490 733,495.5 747,501 733,506.5 740,512"/>
+<polyline class="w" points="740,512 740,520"/>
+<text x="754" y="487" text-anchor="start" class="t">R1</text>
+<text x="754" y="503" text-anchor="start" class="s">560 Ω</text>
+<polyline class="rw" points="740,460 740,445"/>
+<polyline class="rw" points="729,445 751,445"/>
+<text x="740" y="437" text-anchor="middle" class="r">+5V_OCXO</text>
+<text x="790" y="437" text-anchor="start" class="r">R1 trace runs under the OCXO; a 5 V pull-up is reported (EEVblog #838)</text>
+<polyline class="w" points="800,520 808,520"/>
+<polyline class="w" points="808,520 813.5,513 819,527 824.5,513 830,527 835.5,513 841,527 846.5,513 852,520"/>
+<polyline class="w" points="852,520 860,520"/>
+<text x="830" y="507" text-anchor="middle" class="t">R3</text>
+<text x="830" y="545" text-anchor="middle" class="s">22 kΩ</text>
+<polyline class="w" points="860,520 1010,520"/>
+<circle cx="930" cy="520" r="3.5" class="dot"/>
+<polyline class="w" points="930,520 930,545"/>
+<polyline class="w" points="917,545 943,545"/>
+<polyline class="w" points="917,553 943,553"/>
+<polyline class="w" points="930,553 930,565"/>
+<polyline class="w" points="930,565 930,573"/>
+<polyline class="w" points="918,573 942,573"/>
+<polyline class="w" points="923,578 937,578"/>
+<polyline class="w" points="927,583 933,583"/>
+<text x="911" y="541" text-anchor="middle" class="s">+</text>
+<text x="947" y="546" text-anchor="start" class="t">C13</text>
+<text x="947" y="562" text-anchor="start" class="s">10 µF</text>
+<polyline class="w" points="1010,520 1018,520"/>
+<polyline class="w" points="1018,520 1023.5,513 1029,527 1034.5,513 1040,527 1045.5,513 1051,527 1056.5,513 1062,520"/>
+<polyline class="w" points="1062,520 1070,520"/>
+<text x="1040" y="507" text-anchor="middle" class="t">R2</text>
+<text x="1040" y="545" text-anchor="middle" class="s">22 kΩ</text>
+<polyline class="w" points="1070,520 1230,520"/>
+<circle cx="1140" cy="520" r="3.5" class="dot"/>
+<polyline class="w" points="1140,520 1140,545"/>
+<polyline class="w" points="1127,545 1153,545"/>
+<polyline class="w" points="1127,553 1153,553"/>
+<polyline class="w" points="1140,553 1140,565"/>
+<polyline class="w" points="1140,565 1140,573"/>
+<polyline class="w" points="1128,573 1152,573"/>
+<polyline class="w" points="1133,578 1147,578"/>
+<polyline class="w" points="1137,583 1143,583"/>
+<text x="1121" y="541" text-anchor="middle" class="s">+</text>
+<text x="1157" y="546" text-anchor="start" class="t">C12</text>
+<text x="1157" y="562" text-anchor="start" class="s">10 µF</text>
+<text x="1238" y="525" text-anchor="start" class="net">EFC</text>
+<text x="570" y="640" text-anchor="start" class="s">PA9 must be open-drain: R1 makes the high level. The filter and R1 are all on this board,</text>
+<text x="570" y="657" text-anchor="start" class="s">so a replacement MCU only has to pull the PA9 socket pin low.</text>
+<rect class="box" x="30" y="700" width="700" height="160"/>
+<text x="44" y="725" text-anchor="start" class="h">10 MHz clock to the MCU</text>
+<text x="50" y="785" text-anchor="start" class="net">RF_10MHZ</text>
+<polyline class="w" points="140,780 180,780"/>
+<polyline class="w" points="180,780 188,780"/>
+<polyline class="w" points="188,780 193.5,773 199,787 204.5,773 210,787 215.5,773 221,787 226.5,773 232,780"/>
+<polyline class="w" points="232,780 240,780"/>
+<text x="210" y="767" text-anchor="middle" class="t">R4</text>
+<text x="210" y="805" text-anchor="middle" class="s">270 Ω</text>
+<polyline class="w" points="240,780 270,780"/>
+<polyline class="w" points="270,780 295,780"/>
+<polyline class="w" points="305,780 330,780"/>
+<polyline class="w" points="295,767 295,793"/>
+<polyline class="w" points="305,767 305,793"/>
+<text x="300" y="761" text-anchor="middle" class="t">C10</text>
+<text x="300" y="810" text-anchor="middle" class="r">100 nF</text>
+<text x="300" y="825" text-anchor="middle" class="r">(assumed)</text>
+<polyline class="w" points="330,780 390,780"/>
+<rect class="w" x="390" y="767" width="50" height="26"/>
+<text x="415" y="785" text-anchor="middle" class="s">PIN5</text>
+<polyline class="wire" points="440,780 560,780"/>
+<text x="500" y="768" text-anchor="middle" class="s">red wire</text>
+<text x="568" y="785" text-anchor="start" class="net">OSC_IN (Blue Pill)</text>
+<text x="50" y="840" text-anchor="start" class="s">No trace to either Blue Pill socket: the wire solders to the module. R4 is 1.5 kΩ on another board (EEVblog #547).</text>
+<rect class="box" x="750" y="700" width="860" height="160"/>
+<text x="764" y="725" text-anchor="start" class="h">GPS header (5 pins; pin 1 is the square pad)</text>
+<rect class="w" x="1110" y="735" width="70" height="118"/>
+<polyline class="w" points="1180,748 1215,748"/>
+<text x="1116" y="753" text-anchor="start" class="s">5  VCC</text>
+<text x="1223" y="753" text-anchor="start" class="net">+5V  (the 7805 rail, not 3.3 V)</text>
+<polyline class="w" points="1180,771 1215,771"/>
+<text x="1116" y="776" text-anchor="start" class="s">4  GND</text>
+<text x="1223" y="776" text-anchor="start" class="net">GND</text>
+<polyline class="w" points="1180,794 1215,794"/>
+<text x="1116" y="799" text-anchor="start" class="s">3  TX</text>
+<text x="1223" y="799" text-anchor="start" class="net">PB11 (MCU receives)</text>
+<polyline class="w" points="1180,817 1215,817"/>
+<text x="1116" y="822" text-anchor="start" class="s">2  RX</text>
+<text x="1223" y="822" text-anchor="start" class="net">PB10 (MCU sends)</text>
+<polyline class="w" points="1180,840 1215,840"/>
+<text x="1116" y="845" text-anchor="start" class="s">1  PPS</text>
+<text x="1223" y="845" text-anchor="start" class="net">PA8, and the rear 1PPS connector</text>
+<text x="770" y="765" text-anchor="start" class="s">The PPS goes straight from the GPS</text>
+<text x="770" y="782" text-anchor="start" class="s">module to the rear connector: no buffer.</text>
+<text x="770" y="812" text-anchor="start" class="r">VCC is 5 V: never connect</text>
+<text x="770" y="829" text-anchor="start" class="r">a 3.3 V-only module to it.</text>
+<rect class="box" x="30" y="880" width="950" height="390"/>
+<text x="44" y="905" text-anchor="start" class="h">10 MHz output</text>
+<text x="50" y="1065" text-anchor="start" class="net">RF_10MHZ</text>
+<polyline class="w" points="140,1060 170,1060"/>
+<polyline class="w" points="170,1060 195,1060"/>
+<polyline class="w" points="205,1060 230,1060"/>
+<polyline class="w" points="195,1047 195,1073"/>
+<polyline class="w" points="205,1047 205,1073"/>
+<text x="200" y="1041" text-anchor="middle" class="t">C11</text>
+<text x="200" y="1090" text-anchor="middle" class="r">100 nF</text>
+<text x="200" y="1105" text-anchor="middle" class="r">(assumed)</text>
+<polyline class="w" points="230,1060 420,1060"/>
+<circle cx="300" cy="1060" r="3.5" class="dot"/>
+<polyline class="w" points="300,990 300,1000"/>
+<polyline class="w" points="300,1000 300,1008"/>
+<polyline class="w" points="300,1008 293,1013.5 307,1019 293,1024.5 307,1030 293,1035.5 307,1041 293,1046.5 300,1052"/>
+<polyline class="w" points="300,1052 300,1060"/>
+<text x="314" y="1027" text-anchor="start" class="t">R5</text>
+<text x="314" y="1043" text-anchor="start" class="s">10 kΩ</text>
+<polyline class="w" points="300,990 300,978"/>
+<polyline class="w" points="289,978 311,978"/>
+<text x="300" y="972" text-anchor="middle" class="t">+5V_U5</text>
+<polyline class="w" points="300,1060 300,1068"/>
+<polyline class="w" points="300,1068 293,1073.5 307,1079 293,1084.5 307,1090 293,1095.5 307,1101 293,1106.5 300,1112"/>
+<polyline class="w" points="300,1112 300,1120"/>
+<text x="314" y="1087" text-anchor="start" class="t">R6</text>
+<text x="314" y="1103" text-anchor="start" class="s">10 kΩ</text>
+<polyline class="w" points="300,1120 300,1128"/>
+<polyline class="w" points="288,1128 312,1128"/>
+<polyline class="w" points="293,1133 307,1133"/>
+<polyline class="w" points="297,1138 303,1138"/>
+<polyline class="w" points="420,1020 420,1160 540,1090 420,1020"/>
+<text x="428" y="1065" text-anchor="start" class="t">+ 3</text>
+<text x="428" y="1125" text-anchor="start" class="t">− 2</text>
+<text x="447" y="1095" text-anchor="start" class="s">U5  OPA692</text>
+<polyline class="w" points="470,1049 470,1020"/>
+<polyline class="w" points="470,1020 470,1008"/>
+<polyline class="w" points="459,1008 481,1008"/>
+<text x="470" y="1002" text-anchor="middle" class="t">+5V_U5</text>
+<text x="477" y="1038" text-anchor="start" class="s">7</text>
+<polyline class="w" points="470,1131 470,1155"/>
+<polyline class="w" points="470,1155 470,1163"/>
+<polyline class="w" points="458,1163 482,1163"/>
+<polyline class="w" points="463,1168 477,1168"/>
+<polyline class="w" points="467,1173 473,1173"/>
+<text x="477" y="1148" text-anchor="start" class="s">4</text>
+<polyline class="w" points="420,1120 370,1120 370,1145"/>
+<polyline class="w" points="370,1145 370,1170"/>
+<polyline class="w" points="357,1170 383,1170"/>
+<polyline class="w" points="357,1178 383,1178"/>
+<polyline class="w" points="370,1178 370,1190"/>
+<polyline class="w" points="370,1190 370,1198"/>
+<polyline class="w" points="358,1198 382,1198"/>
+<polyline class="w" points="363,1203 377,1203"/>
+<polyline class="w" points="367,1208 373,1208"/>
+<text x="387" y="1171" text-anchor="start" class="t">C9</text>
+<text x="387" y="1187" text-anchor="start" class="r">100 nF</text>
+<text x="387" y="1202" text-anchor="start" class="r">(assumed)</text>
+<polyline class="w" points="540,1090 600,1090"/>
+<text x="548" y="1082" text-anchor="start" class="s">6</text>
+<polyline class="w" points="600,1090 608,1090"/>
+<polyline class="w" points="608,1090 613.5,1083 619,1097 624.5,1083 630,1097 635.5,1083 641,1097 646.5,1083 652,1090"/>
+<polyline class="w" points="652,1090 660,1090"/>
+<text x="630" y="1077" text-anchor="middle" class="t">R7</text>
+<text x="630" y="1115" text-anchor="middle" class="s">51 Ω</text>
+<polyline class="w" points="660,1090 690,1090"/>
+<polyline class="w" points="690,1090 715,1090"/>
+<polyline class="w" points="725,1090 750,1090"/>
+<polyline class="w" points="715,1077 715,1103"/>
+<polyline class="w" points="725,1077 725,1103"/>
+<text x="720" y="1071" text-anchor="middle" class="t">C8</text>
+<text x="720" y="1120" text-anchor="middle" class="r">100 nF</text>
+<text x="720" y="1135" text-anchor="middle" class="r">(assumed)</text>
+<polyline class="w" points="750,1090 800,1090"/>
+<rect class="w" x="800" y="1070" width="110" height="40"/>
+<text x="855" y="1095" text-anchor="middle" class="s">10 MHz BNC</text>
+<text x="600" y="1180" text-anchor="start" class="s">U5 gain is set inside the chip: 2× at 10 MHz, 1× at DC.</text>
+<text x="600" y="1197" text-anchor="start" class="r">R5, R6, R7 markings are too blurred in the photos; values from</text>
+<text x="600" y="1214" text-anchor="start" class="r">EEVblog #639 and the firmware README.</text>
+<rect class="box" x="1000" y="880" width="610" height="390"/>
+<text x="1014" y="905" text-anchor="start" class="h">Front panel (P1, 2×10 ribbon header)</text>
+<text x="1020" y="955" text-anchor="start" class="net">PA10 (PWM)</text>
+<polyline class="w" points="1120,950 1150,950"/>
+<polyline class="w" points="1150,950 1158,950"/>
+<polyline class="w" points="1158,950 1163.5,943 1169,957 1174.5,943 1180,957 1185.5,943 1191,957 1196.5,943 1202,950"/>
+<polyline class="w" points="1202,950 1210,950"/>
+<text x="1180" y="937" text-anchor="middle" class="t">R8</text>
+<text x="1180" y="975" text-anchor="middle" class="s">270 Ω ?</text>
+<polyline class="w" points="1210,950 1360,950"/>
+<circle cx="1270" cy="950" r="3.5" class="dot"/>
+<polyline class="w" points="1270,950 1270,975"/>
+<polyline class="w" points="1257,975 1283,975"/>
+<polyline class="w" points="1257,983 1283,983"/>
+<polyline class="w" points="1270,983 1270,995"/>
+<polyline class="w" points="1270,995 1270,1003"/>
+<polyline class="w" points="1258,1003 1282,1003"/>
+<polyline class="w" points="1263,1008 1277,1008"/>
+<polyline class="w" points="1267,1013 1273,1013"/>
+<text x="1251" y="971" text-anchor="middle" class="s">+</text>
+<text x="1287" y="976" text-anchor="start" class="t">C17</text>
+<text x="1287" y="992" text-anchor="start" class="s">10 µF</text>
+<text x="1368" y="955" text-anchor="start" class="net">P1: LCD contrast (V0)</text>
+<text x="1020" y="1040" text-anchor="start" class="net">+5V</text>
+<polyline class="w" points="1060,1035 1360,1035"/>
+<text x="1368" y="1040" text-anchor="start" class="net">P1: LCD board supply</text>
+<text x="1020" y="1080" text-anchor="start" class="net">PB4, PB5, PB6, PB7</text>
+<polyline class="rw" points="1170,1075 1360,1075"/>
+<text x="1368" y="1080" text-anchor="start" class="t">P1: LCD D4, D5, D6, D7</text>
+<text x="1020" y="1105" text-anchor="start" class="net">PB8</text>
+<polyline class="rw" points="1170,1100 1360,1100"/>
+<text x="1368" y="1105" text-anchor="start" class="t">P1: LCD EN</text>
+<text x="1020" y="1130" text-anchor="start" class="net">PB9</text>
+<polyline class="rw" points="1170,1125 1360,1125"/>
+<text x="1368" y="1130" text-anchor="start" class="t">P1: LCD RS</text>
+<text x="1020" y="1155" text-anchor="start" class="net">PB3</text>
+<polyline class="rw" points="1170,1150 1360,1150"/>
+<text x="1368" y="1155" text-anchor="start" class="t">P1: LCD RW</text>
+<text x="1020" y="1180" text-anchor="start" class="net">PA5</text>
+<polyline class="rw" points="1170,1175 1360,1175"/>
+<text x="1368" y="1180" text-anchor="start" class="t">P1: encoder push</text>
+<text x="1020" y="1205" text-anchor="start" class="net">PA6, PA7</text>
+<polyline class="rw" points="1170,1200 1360,1200"/>
+<text x="1368" y="1205" text-anchor="start" class="t">P1: encoder A, B</text>
+<text x="1020" y="1238" text-anchor="start" class="r">Signal names are from the firmware; their P1 pin numbers were not traced.</text>
+<text x="1020" y="1255" text-anchor="start" class="r">R8 value reported by one owner (EEVblog).</text>
+<text x="30" y="1295" text-anchor="start" class="s">(assumed) = unmarked capacitor, value not confirmed. Net names joined by name: +5V, +5V_OCXO, +5V_U5, RF_10MHZ, EFC. Blue Pill socket pins are named by MCU port. The Blue Pill makes its own 3.3 V from +5V.</text>
+<text x="30" y="1313" text-anchor="start" class="s">Check any connection with a meter before relying on it.</text>
+</svg>
