@@ -18,7 +18,8 @@ const PAGE_VERSION = "@PROJECT_VERSION@";  // replaced by the build; unchanged i
 const ID_PREFIX = "GPSDO-FW,";    // every image since 1.2.1 carries "GPSDO-FW,<version>,<variant>"
 
 const DEVICE_ERRORS = {
-  NOSPACE: "This unit has no room for an update over the serial port (its flash reports less than 128 KB). Use pyocd.",
+  NOSPACE: "This GPSDO's chip doesn't have the 128 KB of flash that an update over the serial port needs. Nothing was installed, and the GPSDO is still running its current firmware. To update it, use a programmer such as an ST-Link: see \"Flashing the firmware\" in the README.",
+  NOUPPER: "This GPSDO's chip has only 64 KB of usable flash, and an update over the serial port needs 128 KB. Nothing was installed, and the GPSDO is still running its current firmware. To update it, use a programmer such as an ST-Link: see \"Flashing the firmware\" in the README.",
   SIZE: "The image is too large for this unit, or the transfer was incomplete.",
   FLASH: "Writing the flash failed. Nothing was installed; try again.",
   CRC: "The image arrived damaged (CRC mismatch). Nothing was installed; try again.",
@@ -436,6 +437,9 @@ async function startUpdate() {
   elements.progressBar.value = 0;
   setStatus("Updating", "neutral");
   updateButtons();
+  if (state.device !== null && state.device.flashKb === 64) {
+    report("This chip reports 64 KB of flash. The GPSDO tests the flash above that first.");
+  }
   try {
     await runUpdate({
       image: state.image,
@@ -578,7 +582,7 @@ async function checkSupport() {
     } else if (info === null) {
       setAvailability("This firmware can't be updated over the serial port");
     } else if (state.maxImageSize === 0) {
-      setAvailability("Too little flash on this unit: use pyocd");
+      setAvailability(`Only ${info.flashKb} KB of flash: update with a programmer (ST-Link)`);
     } else {
       setAvailability(null);
     }

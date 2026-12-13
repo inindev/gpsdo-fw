@@ -6,8 +6,9 @@
  * running firmware, copies the new image over it and restarts the MCU. The last 2 KB of the
  * flash, where the settings live, are never touched, so settings survive an update.
  *
- * The upper half must be free, which needs at least 128 KB of flash as reported by the flash
- * size register (genuine STM32F103C8 report 64 KB: the update is refused there).
+ * The upper half must be free, which needs at least 128 KB of flash. Chips whose flash size
+ * register reports 64 KB (STM32F103C8) usually have 128 KB all the same: on those the space
+ * above 64 KB is tested when an update starts, and the update is refused if it doesn't work.
  * If power is lost during the final copy (a few seconds) no firmware is left to start: the
  * unit then has to be programmed again with a debug probe.
  *
@@ -16,7 +17,8 @@
  *   host:   $PGDOC,FWINFO*6C\r\n
  *   device: $PGDOU,INFO,<max>,<flash KB>,<version>,<variant>*hh
  *           max is the largest image accepted in bytes, 0 when this unit can't be updated
- *           this way. version is x.y.z and variant AutoSave or ManualSave; firmware before
+ *           this way. flash KB is the size the chip reports: when it is 64 and max isn't 0,
+ *           the start command tests the flash above 64 KB first. version is x.y.z and variant AutoSave or ManualSave; firmware before
  *           1.2.1 sends only max and flash KB. A firmware without this feature doesn't answer.
  *           Like the start command, the query may also reach the GPS module, which ignores it.
  *
@@ -30,6 +32,7 @@
  *           GPS module, erases the staging area and answers
  *             $PGDOU,READY,<block>*hh       largest data block accepted, in bytes
  *           or $PGDOU,ERR,<reason>*hh        and stays in normal operation
+ *           (NOUPPER: the chip reports 64 KB and the flash above that failed the test)
  *   host:   data frames in order, each one sent only after the answer to the previous one:
  *             0x7E 'D' offset(u32 LE) length(u16 LE) data crc(u32 LE)
  *           crc is the CRC-32 of everything after 0x7E up to the end of the data. A frame
@@ -64,6 +67,8 @@
 #define FWU_FRAME_GAP_MS        500     // a frame is sent in one go: a gap this long drops it
 #define FWU_SETTINGS_RESERVED   2048    // last 2 KB of the flash: settings, never written here
 #define FWU_ERASE_STEP          1024    // smallest flash page size of the STM32F1 family
+#define FWU_TEST_OFFSET         (62 * 1024)     // page used by fwu_test_upper_flash, in each half
+#define FWU_TEST_WORDS          16
 #define FWU_SRAM_END            (SRAM_BASE + 0x10000)  // generous bound for the initial SP
 
 // A frame must fit in the borrowed receive buffer
@@ -275,16 +280,77 @@ static bool fwu_image_looks_valid(void)
         && (reset & ~1u) >= FLASH_BASE + 8u && (reset & ~1u) < FLASH_BASE + image_size;
 }
 
+// Flash size reported by the chip
 static uint32_t fwu_flash_kb(void)
 {
     return *(const volatile uint16_t*)FLASHSIZE_BASE;
 }
 
-// Largest image that can be received, 0 when the flash is too small for an update.
-// Lower half: firmware; upper half without its last 2 KB: staging.
-static uint32_t fwu_max_image_size(void)
+// True when the address can be read. Reading where there is no memory is a bus error, which
+// would normally end in the hard fault handler: it is only recorded here.
+static bool fwu_readable(uint32_t address)
+{
+    const uint32_t errors = SCB_CFSR_PRECISERR_Msk | SCB_CFSR_IMPRECISERR_Msk | SCB_CFSR_BFARVALID_Msk;
+    uint32_t faultmask = __get_FAULTMASK();
+    __set_FAULTMASK(1);
+    uint32_t ccr = SCB->CCR;
+    SCB->CCR  = ccr | SCB_CCR_BFHFNMIGN_Msk;
+    SCB->CFSR = errors;     // written ones clear
+    __DSB();
+    (void)*(const volatile uint32_t*)address;
+    __DSB();
+    bool readable = (SCB->CFSR & errors) == 0;
+    SCB->CFSR = errors;
+    SCB->CCR  = ccr;
+    __DSB();
+    __set_FAULTMASK(faultmask);
+    return readable;
+}
+
+// Flash size used for updates: chips reporting 64 KB count as 128 KB when there is something
+// to read above 64 KB. Whether it can be written is only tested when an update starts.
+static uint32_t fwu_usable_flash_kb(void)
 {
     uint32_t flash_kb = fwu_flash_kb();
+    if (flash_kb == 64 && fwu_readable(FLASH_BASE + 64 * 1024) && fwu_readable(FLASH_BASE + 128 * 1024 - 4)) {
+        return 128;
+    }
+    return flash_kb;
+}
+
+// Tests the flash above 64 KB on a chip that doesn't report it. It must hold data, and it must
+// not be the lower 64 KB showing up again: erasing it would then erase the running firmware.
+// The test page is therefore one whose counterpart in the lower half is unused (the linker
+// script keeps the firmware below it, and the settings are in the page after it). The test
+// writes the complement of that counterpart, which always changes it if both are the same.
+// The flash must be unlocked.
+static bool fwu_test_upper_flash(void)
+{
+    const volatile uint32_t* lower = (const volatile uint32_t*)(FLASH_BASE + FWU_TEST_OFFSET);
+    uint32_t upper = FLASH_BASE + 64 * 1024 + FWU_TEST_OFFSET;
+    uint32_t before[FWU_TEST_WORDS];
+    uint32_t pattern[FWU_TEST_WORDS];
+    for (int i = 0; i < FWU_TEST_WORDS; i++) {
+        before[i]  = lower[i];
+        pattern[i] = ~before[i];
+    }
+    if (!fwu_erase(upper, FWU_ERASE_STEP) || !fwu_program(upper, (const uint8_t*)pattern, sizeof(pattern))) {
+        return false;
+    }
+    for (int i = 0; i < FWU_TEST_WORDS; i++) {
+        if (lower[i] != before[i]) {
+            return false;
+        }
+    }
+    return fwu_erase(upper, FWU_ERASE_STEP);
+}
+
+// Largest image that can be received, 0 when the flash is too small for an update.
+// Lower half: firmware; upper half without its last 2 KB: staging. On a chip reporting 64 KB
+// the settings are in the last page of the lower half, which this size leaves alone too.
+static uint32_t fwu_max_image_size(void)
+{
+    uint32_t flash_kb = fwu_usable_flash_kb();
     if (flash_kb < 128 || flash_kb > 1024) {
         return 0;
     }
@@ -299,7 +365,7 @@ static void fwu_start(void)
         pc_reply("PGDOU,ERR,NOSPACE");
         return;
     }
-    uint32_t staging = FLASH_BASE + fwu_flash_kb() * 1024u / 2u;
+    uint32_t staging = FLASH_BASE + fwu_usable_flash_kb() * 1024u / 2u;
     if (image_size < 8 || image_size > max) {
         pc_reply("PGDOU,ERR,SIZE");
         return;
@@ -316,6 +382,11 @@ static void fwu_start(void)
     fwu_show("FW updat", "Erasing");
 
     HAL_FLASH_Unlock();
+    if (fwu_flash_kb() == 64 && !fwu_test_upper_flash()) {
+        pc_reply("PGDOU,ERR,NOUPPER");
+        fwu_stop();
+        return;
+    }
     uint32_t erase_size = (image_size + FWU_ERASE_STEP - 1) & ~(uint32_t)(FWU_ERASE_STEP - 1);
     if (!fwu_erase(staging_base, erase_size)) {
         pc_reply("PGDOU,ERR,FLASH");

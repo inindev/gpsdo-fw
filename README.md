@@ -203,7 +203,9 @@ Once a firmware with this feature is installed, later versions can be installed 
 
 When you choose a file, the page shows its version and variant, and points out a file older than the installed firmware or of the other variant. Files from before 1.2.1 don't record their version.
 
-This needs a unit whose flash reports at least 128 KB (`MCU 128K` or more on the `Version` screen): the new image is received into the upper half of the flash before it is installed. When the page connects it asks the GPSDO, and it enables `Update firmware…` only when the answer says an update is possible. On units reporting 64 KB, or running a firmware without this feature, the menu item stays greyed out with the reason; use a probe for them.
+This needs a unit with at least 128 KB of flash: the new image is received into the upper half of the flash before it is installed. The `Version` screen shows the size the chip reports. Many chips that report 64 KB (`MCU 64K`) have 128 KB all the same, so on those the GPSDO tests the flash above 64 KB when an update starts. If the test fails, the page says so, nothing is installed and the GPSDO keeps running; use a probe for that unit.
+
+When the page connects it asks the GPSDO, and it enables `Update firmware…` only when the answer says an update is possible. Otherwise the menu item stays greyed out with the reason. Firmware from before the 64 KB test refuses updates on units reporting 64 KB: install the first version that has it with a probe.
 
 Keep the GPSDO powered until the page shows `Installed`. Until the final copy starts, a failed or cancelled transfer changes nothing. If power is lost during the copy itself (a few seconds), no firmware is left to start and the unit has to be programmed with a probe as described above.
 

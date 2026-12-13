@@ -62,7 +62,7 @@ _Min_Stack_Size = 0x600; /* required amount of stack */
 MEMORY
 {
 RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 20K
-FLASH (rx)     : ORIGIN = 0x8000000, LENGTH = 63K /* 1K reserved for the bootloader */
+FLASH (rx)     : ORIGIN = 0x8000000, LENGTH = 62K /* 1K left unused: the firmware update tests the flash with it (fwupdate.c) */
 EEPROM (r)     : ORIGIN = 0x800FC00, LENGTH = 1K  /* Reserved for EEPROM emulation */
 }
 
