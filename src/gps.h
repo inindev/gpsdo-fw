@@ -25,8 +25,13 @@ extern bool     gps_last_frame_changed;
 extern uint8_t  num_sats;
 extern uint32_t gga_frames;
 // GPS module models
-typedef enum { GPS_MODEL_ATGM336H,  GPS_MODEL_NEO6M, GPS_MODEL_NEOM9N, GPS_MODEL_UNKNOWN } gps_model_type;
+// Saved in the settings, so the values are fixed. 2, which earlier firmware used for the
+// NEO-M9N, is read as GPS_MODEL_UBLOX. GPS_MODEL_UNKNOWN is Auto.
+typedef enum { GPS_MODEL_ATGM336H = 0, GPS_MODEL_UBLOX = 1, GPS_MODEL_UNKNOWN = 3 } gps_model_type;
+gps_model_type gps_model_from_setting(uint32_t value);
 extern gps_model_type   gps_model;
+// The u-blox module's name, from its UBX-MON-VER answer ("NEO-F10T", "u-blox 7"); empty until known
+extern char     gps_module_name[];
 // Possible date formats
 typedef enum { DATE_FORMAT_UTC = 0, DATE_FORMAT_US, DATE_FORMAT_ISO, DATE_FORMAT_UTC_DOT, DATE_FORMAT_ISO_DASH} date_format;
 extern date_format      gps_date_format;
@@ -50,6 +55,11 @@ void gps_start_it();
 void gps_read();
 
 void gps_configure_module(void);
+
+// Called by the PPS capture interrupt: the GPS module's quantization error (qErr) of this PPS,
+// in picoseconds, from the UBX TIM-TP received since the previous PPS (u-blox modules only).
+// False when there is none. Each value is given out once.
+bool gps_take_qerr(uint32_t previous_pps_tick, uint32_t now_tick, int32_t* value);
 int  gps_change_module_baudrate(uint32_t baudrate);
 void gps_reconfigure_gps_uart(uint32_t baudrate);
 void gps_reconfigure_comm_uart(uint32_t baudrate);

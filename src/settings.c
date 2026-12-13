@@ -131,8 +131,8 @@ static bool set(setting_t s, int32_t v)
             return true;
         case ST_GPSMODEL:
             if (!in_range(v, GPS_MODEL_ATGM336H, GPS_MODEL_UNKNOWN)) return false;
-            gps_model = (gps_model_type)v;
-            ee_storage.gps_model = (uint8_t)v;
+            gps_model = gps_model_from_setting((uint32_t)v);
+            ee_storage.gps_model = (uint8_t)gps_model;
             return true;
         case ST_ALGO:       // a new algorithm starts with its default factor, as on the front panel
             if (v != CORRECTION_ALGO_ERIC_H_PLUS && v != CORRECTION_ALGO_ININDEV) return false;

@@ -36,6 +36,9 @@ Columns:
                 the device, so lost frames don't break it. Empty with earlier firmware.
   tau_s         time constant of the inindev loop in seconds, 0 when it isn't running. Empty
                 with earlier firmware.
+  qerr_ps       the GPS module's quantization error (qErr) of the PPS behind phase_ticks, in
+                picoseconds, as the module reported it in UBX TIM-TP (u-blox modules). Empty when
+                there was none, and with earlier firmware. See doc/qerr.md.
 """
 
 import argparse
@@ -50,7 +53,7 @@ PPB_PER_TICK_X100 = 1_000_000_000 * 100 / 70_000_000  # inst_ppb hundredths per 
 
 COLUMNS = ["host_utc", "uptime_s", "dev", "gps", "sats", "mean_ppb", "inst_ppb", "err_ticks",
            "pwm", "dpwm", "gap", "gga_q", "gga_sats", "hdop", "bad_frames", "gps_ovf", "comm_ovf",
-           "phase_ticks", "tau_s"]
+           "phase_ticks", "tau_s", "qerr_ps"]
 
 BAUD = {9600: termios.B9600, 19200: termios.B19200, 38400: termios.B38400,
         57600: termios.B57600, 115200: termios.B115200}
@@ -161,7 +164,7 @@ def main():
             if fields[0].endswith("GGA") and len(fields) >= 9:
                 gga = {"q": fields[6], "sats": fields[7], "hdop": fields[8]}
                 continue
-            # 8 fields from earlier firmware, then PHASE and TAU
+            # 8 fields from earlier firmware, then PHASE and TAU, then QERR
             if fields[0] != "PGDOS" or len(fields) < 8:
                 continue
 
@@ -176,6 +179,10 @@ def main():
                 bad, govf, covf = int(errs[0:2], 16), int(errs[2:4], 16), int(errs[4:6], 16)
                 phase = ""
                 tau = ""
+                qerr = ""
+                if len(fields) >= 11:
+                    qerr = signed32(fields[10])
+                    qerr = "" if qerr is None else qerr
                 if len(fields) >= 10:
                     phase = int(fields[8], 16)
                     phase = phase - 2**32 if phase >= 2**31 else phase
@@ -198,7 +205,7 @@ def main():
                 "" if mean is None else f"{mean / 100:.2f}",
                 "" if inst is None else f"{inst / 100:.2f}",
                 err_ticks, pwm, dpwm, gap,
-                gga["q"], gga["sats"], gga["hdop"], bad, govf, covf, phase, tau,
+                gga["q"], gga["sats"], gga["hdop"], bad, govf, covf, phase, tau, qerr,
             ]
             out.write(",".join(str(v) for v in row) + "\n")
             prev_uptime, prev_pwm = uptime, pwm

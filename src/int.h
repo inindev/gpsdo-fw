@@ -42,6 +42,12 @@ extern volatile bool     gps_lock_status;
 extern volatile int32_t  phase_counts;
 extern          bool     ppb_lock_status;
 
+// GPS PPS quantization error (qErr) correction, see doc/qerr.md. A u-blox module reports the qErr
+// of each PPS in UBX TIM-TP; the inindev loop removes it from the measured phase.
+#define QERR_NONE 0x7FFFFFFF            // no qErr for this PPS
+// qErr of the last captured PPS as the module reported it, in ps, or QERR_NONE ($PGDOS QERR)
+extern volatile int32_t pps_qerr_ps;
+
 // For correction algorithms
 // Seconds after power-on before the correction starts
 #define DEFAULT_WARMUP_SECONDS 100

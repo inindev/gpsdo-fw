@@ -62,7 +62,7 @@ const GROUPS = [
   ] },
   { title: "GPS module", fields: [
     { name: "gpsmodel", label: "Model", kind: "select",
-      options: options([[0, "ATGM336H"], [1, "NEO-6M"], [2, "NEO-M9N"], [3, "Auto"]]),
+      options: options([[0, "ATGM336H"], [1, "u-blox"], [3, "Auto"]]),
       help: () => "The GPSDO detects the module at start and sets this itself. Set it only if the detection is wrong." },
     { name: "gpsbaud", label: "Baud rate", kind: "select",
       options: () => options(BAUDS.filter((b) => state.form.gpsmodel !== ATGM336H || b <= 115200).map((b) => [b, String(b)])),

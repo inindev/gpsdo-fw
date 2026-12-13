@@ -75,7 +75,7 @@ Here is the menu tree :
   - `GPS Err`: the total counts of invalid GPS frames and FIFO buffer overflows, in the following format: &lt;Invalid GPS Frames&gt;/&lt;GPS FIFO Overflows&gt;/&lt;PC Comm. Port FIFO Overflows&gt;
   - `Time Zone offset`: sets the number of hours (-14/+14) to shift the displayed time from UTC to match local time
   - `Date Format`: sets the date format (either `dd/mm/yy` (default value), `mm/dd/yy`, `yy/mm/dd`, `dd.mm.yy` or `yy-mm-dd`)
-  - `Model`: displays the detected GPS module model, press to manually set the GPS module model (`ATGM336H`, `NEO-6M`, `NEO-M9N` or `Auto`)
+  - `Model`: displays the detected GPS module (for a u-blox module, its own name, such as `NEO-F10T`), press to manually set the GPS module type (`ATGM336H`, `u-blox` or `Auto`)
   - `Frame`: displays the first characters of the last frame received from the GPS module
   - `Exit`: press to exit the GPS sub-menu
 - `Uptime Screen` : displays the number of seconds elapsed since last boot

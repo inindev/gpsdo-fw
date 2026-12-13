@@ -42,6 +42,18 @@ uint8_t  num_sats         = 0;
 uint32_t gga_frames       = 0;
 size_t   gps_line_len     = 0;
 gps_model_type  gps_model       = GPS_MODEL_UNKNOWN;
+#define MODULE_NAME_LEN 16
+char            gps_module_name[MODULE_NAME_LEN + 1];
+
+gps_model_type gps_model_from_setting(uint32_t value)
+{
+    switch (value) {
+        case GPS_MODEL_ATGM336H: return GPS_MODEL_ATGM336H;
+        case GPS_MODEL_UBLOX:
+        case 2:                  return GPS_MODEL_UBLOX;     // earlier firmware's NEO-M9N
+        default:                 return GPS_MODEL_UNKNOWN;
+    }
+}
 date_format     gps_date_format = DATE_FORMAT_UTC;
 
 // Store last frame receive time
@@ -161,11 +173,66 @@ static const uint8_t atgm336h_tim_tp_off_command[] = {
 // Needed when only the MCU restarts (reset, firmware update): the module then sends no banner.
 static const char atgm336h_model_query[] = "$PCAS06,1*1A\r\n";
 
+// u-blox modules: turn on UBX TIM-TP, which carries the quantization error (qErr) of the next
+// PPS (see doc/qerr.md). Set in the module's RAM only, so gps_ubx_keepalive() sends it again
+// whenever TIM-TP stops, for instance after the module restarted.
+// CFG-MSG (0x06 0x01), 3-byte form: TIM-TP (0x0D 0x01) once per solution on this port.
+// u-blox 6, 7 and 8; the M9 accepts it too.
+static const uint8_t ubx_tim_tp_on_command[] = {
+    0xB5, 0x62, 0x06, 0x01, 0x03, 0x00, 0x0D, 0x01, 0x01, 0x19, 0x69
+};
+// CFG-VALSET (0x06 0x8A) to RAM: CFG-MSGOUT-UBX_TIM_TP_UART1 (0x2091017E) = 1. For u-blox 9 and
+// 10, which may not take CFG-MSG; older modules answer ACK-NAK.
+static const uint8_t ubx_tim_tp_on_valset[] = {
+    0xB5, 0x62, 0x06, 0x8A, 0x09, 0x00, 0x00, 0x01, 0x00, 0x00, 0x7E, 0x01, 0x91, 0x20, 0x01, 0xCB, 0x9F
+};
+
+// UBX MON-VER poll (0x0A 0x04, no payload). Every u-blox module answers it, with its software
+// and hardware versions and, from the u-blox 8 on, extension strings such as "MOD=NEO-F10T".
+// An answer marks the module as a u-blox, and gives its name (gps_ubx_frame()). Sent with the
+// ATGM336H query while the model is unknown, and once to a u-blox module to learn its name.
+static const uint8_t ubx_mon_ver_poll[] = { 0xB5, 0x62, 0x0A, 0x04, 0x00, 0x00, 0x0E, 0x34 };
+
+static bool gps_is_ublox(void)
+{
+    return gps_model == GPS_MODEL_UBLOX;
+}
+
+// A model found by detection: keep it in the settings, then set the module up
+static void gps_set_detected_model(gps_model_type model)
+{
+    gps_model = model;
+    if (ee_storage.gps_model != gps_model) {
+        ee_storage.gps_model = gps_model;
+        on_config_changed();
+    }
+    gps_configure_module();
+}
+
+static void gps_send_model_queries(void)
+{
+    gps_sendcommand(atgm336h_model_query, sizeof(atgm336h_model_query) - 1);
+    gps_sendcommand((const char*)ubx_mon_ver_poll, sizeof(ubx_mon_ver_poll));
+}
+
+static void gps_ubx_tim_tp_on(void)
+{
+    gps_sendcommand((const char*)ubx_tim_tp_on_command, sizeof(ubx_tim_tp_on_command));
+    gps_sendcommand((const char*)ubx_tim_tp_on_valset, sizeof(ubx_tim_tp_on_valset));
+}
+
 void gps_configure_module(void)
 {
     if (gps_model == GPS_MODEL_UNKNOWN) {
-        // The answer is handled in gps_parse(), which configures the module
-        gps_sendcommand(atgm336h_model_query, sizeof(atgm336h_model_query) - 1);
+        // The answers are handled in gps_parse() and gps_ubx_frame(), which configure the module
+        gps_send_model_queries();
+        return;
+    }
+    if (gps_is_ublox()) {
+        gps_ubx_tim_tp_on();
+        if (gps_module_name[0] == '\0') {
+            gps_sendcommand((const char*)ubx_mon_ver_poll, sizeof(ubx_mon_ver_poll));
+        }
         return;
     }
     if (gps_model != GPS_MODEL_ATGM336H) {
@@ -201,10 +268,8 @@ int gps_change_module_baudrate(uint32_t baudrate)
                     return -1;  // error
             }
             break;
-        case GPS_MODEL_NEO6M:
-            // TODO
-        case GPS_MODEL_NEOM9N:
-            // TODO
+        case GPS_MODEL_UBLOX:
+            // TODO: CFG-PRT (u-blox 6 to 8) or CFG-VALSET CFG-UART1-BAUDRATE (9 and 10)
         case GPS_MODEL_UNKNOWN:
             break;
     }
@@ -673,21 +738,10 @@ static void gps_parse(char* line)
     }
     else if ((gps_model == GPS_MODEL_UNKNOWN) && strstr(line, "TXT") == line+3)
     {
-        bool model_found = false;
-        if(strstr(line, "HW UBX-G"))
+        // u-blox start-up banner, such as "HW UBX-G70xx 00070000" or "HW UBX 9 00190000"
+        if(strstr(line, "HW UBX"))
         {
-            gps_model = GPS_MODEL_NEO6M;
-            model_found = true;
-        }
-        else if(strstr(line, "HW UBX 9"))
-        {
-            gps_model = GPS_MODEL_NEOM9N;
-            model_found = true;
-        }
-        if(model_found && (ee_storage.gps_model != gps_model))
-        {   // Save changes
-            ee_storage.gps_model = gps_model;
-            on_config_changed();
+            gps_set_detected_model(GPS_MODEL_UBLOX);
         }
     }
 }
@@ -743,6 +797,180 @@ static void gps_process(char* line)
     last_frame_receive_time = HAL_GetTick();
 }
 
+// UBX frames from a u-blox module: B5 62, class, id, length (2 bytes, little-endian), payload,
+// CK_A, CK_B. They come between the NMEA sentences; only TIM-TP is read, the rest is skipped.
+// Every byte is still forwarded to the PC port.
+#define UBX_MAX_LENGTH  1024            // longer: a false start, resync on the next B5 62
+#define UBX_TIM_TP_LEN  16
+#define UBX_MON_VER_HW  30              // MON-VER: the hardware version, 10 bytes
+#define UBX_MON_VER_EXT 40              // MON-VER: extension strings start here, 30 bytes each
+#define UBX_MON_VER_STR 30
+enum { UBX_IDLE, UBX_SYNC2, UBX_CLASS, UBX_ID, UBX_LEN1, UBX_LEN2, UBX_PAYLOAD, UBX_CK_A, UBX_CK_B };
+
+static struct {
+    uint8_t  state;
+    uint8_t  cls, id, ck_a, ck_b;
+    uint16_t len, n;
+    uint8_t  payload[UBX_TIM_TP_LEN];
+    char     ext[UBX_MON_VER_STR];      // MON-VER: the hardware version or extension string being received
+    char     name[MODULE_NAME_LEN + 1]; // MON-VER: the module's name, used once the checksum is good
+} ubx;
+
+// TIM-TP gives the qErr of the next PPS, and arrives 0.1-0.3 s after the previous one: the
+// capture interrupt takes it with gps_take_qerr(). Written here, read there: ready last.
+static volatile int32_t  qerr_ps;
+static volatile uint32_t qerr_tick;
+static volatile bool     qerr_ready;
+static uint32_t          tim_tp_tick;   // last TIM-TP, for gps_ubx_keepalive()
+
+static void gps_ubx_frame(void)
+{
+    if (ubx.cls == 0x0A && ubx.id == 0x04) {
+        // MON-VER, checksum good: the module is a u-blox. A model set by hand is left alone.
+        strcpy(gps_module_name, ubx.name);
+        if (gps_model == GPS_MODEL_UNKNOWN) {
+            gps_set_detected_model(GPS_MODEL_UBLOX);
+        }
+        return;
+    }
+    if (ubx.cls != 0x0D || ubx.id != 0x01 || ubx.len != UBX_TIM_TP_LEN) {
+        return;
+    }
+    tim_tp_tick = HAL_GetTick();
+    // flags bit 4, qErrInvalid (u-blox 8 and later; reserved, 0, before)
+    if (ubx.payload[14] & 0x10) {
+        return;
+    }
+    qerr_ready = false;
+    qerr_ps    = (int32_t)((uint32_t)ubx.payload[8] | (uint32_t)ubx.payload[9] << 8 |
+                           (uint32_t)ubx.payload[10] << 16 | (uint32_t)ubx.payload[11] << 24);
+    qerr_tick  = tim_tp_tick;
+    qerr_ready = true;
+}
+
+// MON-VER payload byte ubx.n. The name is "MOD=" from the extension strings (u-blox 8 on);
+// the u-blox 6 and 7 have none, and are named from their hardware version.
+static void gps_ubx_mon_ver_byte(uint8_t c)
+{
+    uint16_t i;
+    if (ubx.n >= UBX_MON_VER_EXT) {
+        i = (ubx.n - UBX_MON_VER_EXT) % UBX_MON_VER_STR;
+    } else if (ubx.n >= UBX_MON_VER_HW) {
+        i = ubx.n - UBX_MON_VER_HW;
+    } else {
+        return;
+    }
+    ubx.ext[i] = (char)c;
+    if (ubx.n == UBX_MON_VER_EXT - 1) {
+        ubx.ext[i] = '\0';         // the hardware version: 8 digits, zero-padded
+        if (strcmp(ubx.ext, "00040007") == 0) strcpy(ubx.name, "u-blox 6");
+        if (strcmp(ubx.ext, "00070000") == 0) strcpy(ubx.name, "u-blox 7");
+    } else if (ubx.n >= UBX_MON_VER_EXT && i == UBX_MON_VER_STR - 1) {
+        ubx.ext[i] = '\0';         // zero-padded in the frame; the last byte is never text
+        if (strncmp(ubx.ext, "MOD=", 4) == 0) {
+            strncpy(ubx.name, ubx.ext + 4, MODULE_NAME_LEN);
+            ubx.name[MODULE_NAME_LEN] = '\0';
+        }
+    }
+}
+
+// Returns true when c belongs to a UBX frame (so it isn't part of an NMEA sentence)
+static bool gps_ubx_byte(uint8_t c)
+{
+    switch (ubx.state) {
+        case UBX_IDLE:
+            if (c != 0xB5) return false;
+            ubx.state = UBX_SYNC2;
+            return true;
+        case UBX_SYNC2:
+            if (c != 0x62) {
+                ubx.state = UBX_IDLE;
+                return false;
+            }
+            ubx.ck_a = ubx.ck_b = 0;
+            ubx.state = UBX_CLASS;
+            return true;
+        case UBX_CK_A:
+            ubx.state = c == ubx.ck_a ? UBX_CK_B : UBX_IDLE;
+            return true;
+        case UBX_CK_B:
+            if (c == ubx.ck_b) {
+                gps_ubx_frame();
+            }
+            ubx.state = UBX_IDLE;
+            return true;
+        default:
+            break;
+    }
+    ubx.ck_a += c;
+    ubx.ck_b += ubx.ck_a;
+    switch (ubx.state) {
+        case UBX_CLASS: ubx.cls = c;  ubx.state = UBX_ID;   break;
+        case UBX_ID:    ubx.id  = c;  ubx.state = UBX_LEN1; break;
+        case UBX_LEN1:  ubx.len = c;  ubx.state = UBX_LEN2; break;
+        case UBX_LEN2:
+            ubx.len  |= (uint16_t)c << 8;
+            ubx.n     = 0;
+            strcpy(ubx.name, "u-blox");
+            ubx.state = ubx.len > UBX_MAX_LENGTH ? UBX_IDLE : ubx.len ? UBX_PAYLOAD : UBX_CK_A;
+            break;
+        case UBX_PAYLOAD:
+            if (ubx.n < UBX_TIM_TP_LEN) {
+                ubx.payload[ubx.n] = c;
+            }
+            if (ubx.cls == 0x0A && ubx.id == 0x04) {
+                gps_ubx_mon_ver_byte(c);
+            }
+            if (++ubx.n == ubx.len) {
+                ubx.state = UBX_CK_A;
+            }
+            break;
+    }
+    return true;
+}
+
+bool gps_take_qerr(uint32_t previous_pps_tick, uint32_t now_tick, int32_t* value)
+{
+    // Only a TIM-TP received since the previous PPS belongs to this one
+    if (!qerr_ready || (int32_t)(qerr_tick - previous_pps_tick) <= 0 || now_tick - qerr_tick >= 1000) {
+        return false;
+    }
+    qerr_ready = false;
+    *value     = qerr_ps;
+    return true;
+}
+
+// TIM-TP missing for 10 s from a u-blox module: turn it on again. Covers a module that was
+// still starting when the GPSDO configured it, or that restarted since. Before its first fix
+// a module may send no TIM-TP, and gets the command every 10 s meanwhile.
+#define TIM_TP_RETRY_MS 10000
+// With the model or the u-blox module's name unknown, the queries are sent again every 10 s,
+// this many times
+#define MODEL_QUERY_TRIES 6
+static void gps_ubx_keepalive(void)
+{
+    static uint32_t sent_tick;
+    static uint8_t  queries_left = MODEL_QUERY_TRIES;
+    uint32_t now = HAL_GetTick();
+    // Model or name still unknown: ask again, in case the module was still starting the first time
+    bool unknown = gps_model == GPS_MODEL_UNKNOWN || (gps_is_ublox() && gps_module_name[0] == '\0');
+    if (unknown && queries_left && !fwu_active() && now - sent_tick >= TIM_TP_RETRY_MS) {
+        sent_tick = now;
+        queries_left--;
+        if (gps_model == GPS_MODEL_UNKNOWN) {
+            gps_send_model_queries();
+        } else {
+            gps_sendcommand((const char*)ubx_mon_ver_poll, sizeof(ubx_mon_ver_poll));
+        }
+        return;
+    }
+    if (!gps_is_ublox() || fwu_active() || now - tim_tp_tick < TIM_TP_RETRY_MS || now - sent_tick < TIM_TP_RETRY_MS) {
+        return;
+    }
+    sent_tick = now;
+    gps_ubx_tim_tp_on();
+}
+
 static char gps_hex_digit(uint8_t value)
 {
     static const char digits[] = "0123456789ABCDEF";
@@ -767,11 +995,17 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
     char device_state = cal_running() ? 'C' : frequency_adjustment_allowed() ? '+' : 'W';
     char gps_state    = gps_lock_status ? '+' : 'N';
 
+    // The phase and the qErr of the same PPS: both change in the capture interrupt
+    __disable_irq();
+    int32_t phase = phase_counts;
+    int32_t qerr  = pps_qerr_ps;
+    __enable_irq();
+
     // Format $PGDOS frame
     int payload_len = snprintf(
         (char *)buffer,
         buffer_size,
-        "$PGDOS,%c%c,%08"PRIX32",%02X,%08"PRIX32",%08"PRIX32",%04"PRIX16",%02X%02X%02X,%08"PRIX32",%04"PRIX32,
+        "$PGDOS,%c%c,%08"PRIX32",%02X,%08"PRIX32",%08"PRIX32",%04"PRIX16",%02X%02X%02X,%08"PRIX32",%04"PRIX32",%08"PRIX32,
         device_state,
         gps_state,
         device_uptime,
@@ -782,8 +1016,9 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
         gps_sat_u8(gps_invalid_frames),
         gps_sat_u8(gps_fifo_overflow_gps),
         gps_sat_u8(gps_fifo_overflow_comm),
-        (uint32_t)phase_counts,
-        inindev_tau());
+        (uint32_t)phase,
+        inindev_tau(),
+        (uint32_t)qerr);
 
     if (payload_len < 0 || (size_t)payload_len >= buffer_size) {
         return false;
@@ -837,6 +1072,10 @@ void gps_read()
     uint8_t c;
 
     while (send_size < SEND_BUFFER_SIZE && fifo_read(&fifo_buffer_gps, &c)) {
+        if (gps_ubx_byte(c)) {
+            send_buf[send_size++] = c;
+            continue;
+        }
         // A sentence starts at '$': drop anything before it, such as a binary
         // CASIC frame that the module sends without a line break
         if (c == '$') {
@@ -859,6 +1098,8 @@ void gps_read()
             gps_line_len = 0;
         }
     }
+
+    gps_ubx_keepalive();
 
     // If no data is received from the GPS module, insert a new $PGDOS frame
     if (send_size == 0 && gps_line_len == 0) {

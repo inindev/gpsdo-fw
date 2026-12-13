@@ -3,7 +3,11 @@
  *
  * The phase is the running sum of the per-second count errors of the 70 MHz counter against the
  * GPS PPS, in counts of 1/70 MHz. The counts telescope, so the sum is the OCXO's phase against
- * the GPS PPS, with an arbitrary fixed origin. Each second:
+ * the GPS PPS, with an arbitrary fixed origin. A u-blox module reports how far each PPS is off
+ * its ideal time (the quantization error qErr, a sawtooth of about +-10 ns, see doc/qerr.md):
+ * when it does, that is removed from the phase. The telescoping leaves only the current PPS's
+ * error in the sum, so x is corrected by this PPS's qErr less the one at the phase origin.
+ * Each second:
  *
  *     x   = phase in seconds
  *     I  <- I - Ki * x                 integrator, in PWM steps
@@ -25,6 +29,7 @@
 #include "eeprom.h"
 #include "int.h"
 #include "tim.h"
+#include <stdbool.h>
 #include <stdlib.h>
 
 #define COUNTS_PER_SECOND   70000000.0
@@ -36,6 +41,8 @@
 #define PWM_MAX             65535.0
 
 static int32_t  x_counts;               // phase since the last (re)start, in counts
+static int32_t  late_origin_ps;         // qErr correction at the phase origin, ps
+static bool     late_origin_set;        // false until a qErr is known since the origin
 static double   integrator;             // PWM steps
 static double   remainder;              // rounding left over from the last PWM written
 static uint32_t tau;                    // seconds, 0 while the loop isn't running
@@ -61,6 +68,7 @@ uint32_t inindev_tau(void)
 static void start(void)
 {
     x_counts    = 0;
+    late_origin_set = false;
     integrator  = (double)TIM1->CCR2;
     remainder   = 0;
     tau         = TAU_START;
@@ -68,7 +76,7 @@ static void start(void)
     last_uptime = device_uptime;
 }
 
-void inindev_correction_algo(int32_t current_error)
+void inindev_correction_algo(int32_t current_error, int32_t late_ps)
 {
     if (tau == 0) {
         start();
@@ -77,6 +85,7 @@ void inindev_correction_algo(int32_t current_error)
         // gear shifting too after a gap longer than tau.
         uint32_t gap = device_uptime - last_uptime;
         x_counts = 0;
+        late_origin_set = false;
         settle   = 0;
         if (gap > tau) {
             tau = TAU_START;
@@ -91,6 +100,13 @@ void inindev_correction_algo(int32_t current_error)
 
     x_counts += current_error;
     double x  = (double)x_counts / COUNTS_PER_SECOND;
+    if (late_ps != QERR_NONE) {
+        if (!late_origin_set) {
+            late_origin_ps  = late_ps;  // first qErr since the origin: no step in the phase
+            late_origin_set = true;
+        }
+        x -= (double)(late_ps - late_origin_ps) * 1e-12;
+    }
     double k  = gain_per_step();
     double kp = 2.0 * ZETA / (k * (double)tau);
     double ki = 1.0 / (k * (double)tau * (double)tau);
@@ -118,9 +134,11 @@ void inindev_correction_algo(int32_t current_error)
 
     // Gear shift
     settle++;
-    if (tau < target && settle >= SETTLE_TAUS * tau && abs(x_counts) < SETTLED_COUNTS) {
+    if (tau < target && settle >= SETTLE_TAUS * tau && (x < 0 ? -x : x) * COUNTS_PER_SECOND < SETTLED_COUNTS) {
         integrator -= kp * x;           // fold the P term in: the PWM stays where it is
-        x_counts    = 0;
+        x_counts    = 0;                // the corrected phase restarts at zero
+        late_origin_ps  = late_ps;
+        late_origin_set = late_ps != QERR_NONE;
         tau         = tau * 2 > target ? target : tau * 2;
         settle      = 0;
     }

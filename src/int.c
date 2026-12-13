@@ -5,6 +5,7 @@
 #include "menu.h"
 #include "cal.h"
 #include "inindev.h"
+#include "gps.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -47,6 +48,7 @@ volatile uint8_t  pps_discard_count = 0;
 volatile bool     gps_lock_status  = false;
 volatile int32_t  phase_counts     = 0;
 bool              ppb_lock_status  = false;
+volatile int32_t  pps_qerr_ps      = QERR_NONE;
 
 const char spinner[]   = "\1\2\3";
 uint8_t    pps_spinner = 0;
@@ -193,6 +195,13 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
         }
 
         uint32_t current_tick = HAL_GetTick();
+
+        // The module's qErr of this PPS. late_ps: how late the PPS is, to be removed from the
+        // phase. The PPS comes early by qErr (see doc/qerr.md)
+        int32_t qerr;
+        pps_qerr_ps = gps_take_qerr(last_pps, current_tick, &qerr) ? qerr : QERR_NONE;
+        int32_t late_ps = pps_qerr_ps == QERR_NONE ? QERR_NONE : -pps_qerr_ps;
+
         // Ignore first capture and do a sanity check on elapsed time since previous PPS
         if (!first && !discard && current_tick - last_pps < 1300) {
             // See if we need to resync MCU PPS Out
@@ -227,7 +236,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
                     inindev_stop();
                     eric_h_correction_algo(current_error);
                 } else {
-                    inindev_correction_algo(current_error);
+                    inindev_correction_algo(current_error, late_ps);
                 }
             } else {
                 inindev_stop();

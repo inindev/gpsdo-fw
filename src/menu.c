@@ -868,11 +868,9 @@ static void menu_draw()
                         case GPS_MODEL_ATGM336H:
                             LCD_Puts(0, 1, "ATGM336H");
                             break;
-                        case GPS_MODEL_NEO6M:
-                            LCD_Puts(0, 1, "NEO-6M");
-                            break;
-                        case GPS_MODEL_NEOM9N:
-                            LCD_Puts(0, 1, "NEO-M9N");
+                        case GPS_MODEL_UBLOX:
+                            // Shown: the module's own name once known; set: the model
+                            LCD_Puts(0, 1, menu_level == 1 && gps_module_name[0] ? gps_module_name : "u-blox");
                             break;
                         default:
                         case GPS_MODEL_UNKNOWN:
@@ -1341,8 +1339,14 @@ void menu_run()
                     break;
                 case SCREEN_GPS_MODEL:
                     { // Update model
-                    gps_model =  (gps_model + encoder_increment) % (GPS_MODEL_UNKNOWN+1);
-                    if(gps_model > GPS_MODEL_UNKNOWN) gps_model = GPS_MODEL_UNKNOWN; // Roll over for first sceen - 1
+                    // Menu order: the models, then Auto (GPS_MODEL_UNKNOWN) last
+                    static const gps_model_type order[] = { GPS_MODEL_ATGM336H, GPS_MODEL_UBLOX, GPS_MODEL_UNKNOWN };
+                    const int count = sizeof(order) / sizeof(order[0]);
+                    int i = count - 1;
+                    for (int k = 0; k < count; k++) {
+                        if (order[k] == gps_model) i = k;
+                    }
+                    gps_model = order[(i + encoder_increment + count) % count];
                     LCD_Clear();
                     menu_force_redraw();
                     }

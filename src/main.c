@@ -125,10 +125,8 @@ void gpsdo(void)
         ee_storage.gps_date_format = DATE_FORMAT_UTC;
     }
     gps_date_format = ee_storage.gps_date_format;
-    if (ee_storage.gps_model == 0xff) {
-        ee_storage.gps_model = GPS_MODEL_UNKNOWN;
-    }
-    gps_model = ee_storage.gps_model;
+    gps_model = gps_model_from_setting(ee_storage.gps_model);
+    ee_storage.gps_model = gps_model;
     // PPB lock threshold (*100)
     ee_storage.ppb_lock_threshold = ee_value_or_default(ee_storage.ppb_lock_threshold, 0, MAX_PPB_LOCK_THRESHOLD, DEFAULT_PPB_LOCK_THRESHOLD);
     ppb_lock_threshold = ee_storage.ppb_lock_threshold;
