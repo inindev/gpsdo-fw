@@ -74,6 +74,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/fwupdate.c
     src/gps.c
     src/int.c
+    src/qerr.c
     src/menu.c
 )
 

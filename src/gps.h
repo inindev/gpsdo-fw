@@ -56,10 +56,6 @@ void gps_read();
 
 void gps_configure_module(void);
 
-// Called by the PPS capture interrupt: the GPS module's quantization error (qErr) of this PPS,
-// in picoseconds, from the UBX TIM-TP received since the previous PPS (u-blox modules only).
-// False when there is none. Each value is given out once.
-bool gps_take_qerr(uint32_t previous_pps_tick, uint32_t now_tick, int32_t* value);
 int  gps_change_module_baudrate(uint32_t baudrate);
 void gps_reconfigure_gps_uart(uint32_t baudrate);
 void gps_reconfigure_comm_uart(uint32_t baudrate);

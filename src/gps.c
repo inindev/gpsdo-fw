@@ -8,6 +8,7 @@
 #include "frequency.h"
 #include "fwupdate.h"
 #include "cal.h"
+#include "qerr.h"
 #include "inindev.h"
 #include "int.h"
 #include <stdbool.h>
@@ -816,12 +817,12 @@ static struct {
     char     name[MODULE_NAME_LEN + 1]; // MON-VER: the module's name, used once the checksum is good
 } ubx;
 
-// TIM-TP gives the qErr of the next PPS, and arrives 0.1-0.3 s after the previous one: the
-// capture interrupt takes it with gps_take_qerr(). Written here, read there: ready last.
-static volatile int32_t  qerr_ps;
-static volatile uint32_t qerr_tick;
-static volatile bool     qerr_ready;
-static uint32_t          tim_tp_tick;   // last TIM-TP, for gps_ubx_keepalive()
+static uint32_t tim_tp_tick;            // last TIM-TP, for gps_ubx_keepalive()
+
+static uint32_t ubx_u32(const uint8_t* p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
 
 static void gps_ubx_frame(void)
 {
@@ -837,15 +838,8 @@ static void gps_ubx_frame(void)
         return;
     }
     tim_tp_tick = HAL_GetTick();
-    // flags bit 4, qErrInvalid (u-blox 8 and later; reserved, 0, before)
-    if (ubx.payload[14] & 0x10) {
-        return;
-    }
-    qerr_ready = false;
-    qerr_ps    = (int32_t)((uint32_t)ubx.payload[8] | (uint32_t)ubx.payload[9] << 8 |
-                           (uint32_t)ubx.payload[10] << 16 | (uint32_t)ubx.payload[11] << 24);
-    qerr_tick  = tim_tp_tick;
-    qerr_ready = true;
+    // towMS of the PPS it describes; flags bit 4, qErrInvalid (u-blox 8 and later; 0 before)
+    qerr_tim_tp(ubx_u32(&ubx.payload[0]), (int32_t)ubx_u32(&ubx.payload[8]), !(ubx.payload[14] & 0x10));
 }
 
 // MON-VER payload byte ubx.n. The name is "MOD=" from the extension strings (u-blox 8 on);
@@ -926,17 +920,6 @@ static bool gps_ubx_byte(uint8_t c)
             }
             break;
     }
-    return true;
-}
-
-bool gps_take_qerr(uint32_t previous_pps_tick, uint32_t now_tick, int32_t* value)
-{
-    // Only a TIM-TP received since the previous PPS belongs to this one
-    if (!qerr_ready || (int32_t)(qerr_tick - previous_pps_tick) <= 0 || now_tick - qerr_tick >= 1000) {
-        return false;
-    }
-    qerr_ready = false;
-    *value     = qerr_ps;
     return true;
 }
 
@@ -1050,7 +1033,8 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
 
 static void gps_run_pgdos(uint8_t* buf, size_t* buf_offset, size_t buf_size)
 {
-    if (gps_comm_send_pgdox && (gps_last_pgdos_generated_sec != device_uptime)) {
+    // Waits for this PPS's qErr, so the frame reports the one the loop used
+    if (gps_comm_send_pgdox && (gps_last_pgdos_generated_sec != device_uptime) && !qerr_waiting()) {
         size_t bytes_written = 0;
         if (gps_add_pgdos_frame(buf + (*buf_offset), buf_size - (*buf_offset), &bytes_written)) {
             (*buf_offset) += bytes_written;
@@ -1100,6 +1084,7 @@ void gps_read()
     }
 
     gps_ubx_keepalive();
+    qerr_poll();
 
     // If no data is received from the GPS module, insert a new $PGDOS frame
     if (send_size == 0 && gps_line_len == 0) {

@@ -34,10 +34,20 @@ from the hardware version.
   both UBX-CFG-MSG and UBX-CFG-VALSET; a module answers ACK-NAK to the one it doesn't take. If
   TIM-TP stops for 10 s, for instance after the module restarted, both are sent again. Nothing is
   saved in the module.
-- **Pairing a qErr with its pulse.** TIM-TP describes the next pulse, and arrives a fraction of a
-  second after the previous one. The capture interrupt uses the TIM-TP received since the previous
-  pulse, and none older than a second. A TIM-TP that the module marks as having no valid qErr is
-  skipped.
+- **Pairing a qErr with its pulse.** TIM-TP describes the next pulse and gives that pulse's GNSS
+  time of week. It usually arrives a few hundred milliseconds after the previous pulse, but on a
+  busy serial link it can come after its own pulse. So the firmware ([`qerr.c`](../src/qerr.c))
+  numbers every pulse it captures, counting any it missed from the time between captures, and ties
+  one time of week to one pulse number, assuming that TIM-TP came before its pulse. Each later
+  TIM-TP is filed under the pulse its time of week gives, whenever it arrives. A TIM-TP that falls
+  anywhere but the current or next pulse means the tie was wrong, and it is made again; no qErr is
+  filed from the TIM-TP that makes it. The one case this can't catch is a run of late TIM-TPs
+  starting right when the tie is made: those pulses get the previous pulse's qErr until a TIM-TP
+  comes on time.
+- **A late qErr.** When a pulse's qErr hasn't arrived by the time of the pulse, the loop's update
+  for that pulse waits for it, up to 500 ms, and then runs without it. `$PGDOS` waits with it, so it
+  reports the qErr the loop used. A TIM-TP that the module marks as having no valid qErr counts as
+  arrived, with none.
 - **The correction.** The phase is the running sum of the per-second count errors, so only the
   current pulse's error is left in it. The loop removes this pulse's qErr, less the one at the
   phase origin, so the phase doesn't jump when the loop starts or doubles its time constant. In a
