@@ -94,8 +94,12 @@ def read_lines(fd):
 
 
 def nmea_payload(line):
-    """Return the payload between '$' and '*' if the checksum is valid, else None."""
-    start = line.find("$")
+    """Return the payload between '$' and '*' if the checksum is valid, else None.
+
+    The sentence starts at the last '$': a binary UBX frame from a u-blox module can come just
+    before it on the same line, and its bytes may include '$'.
+    """
+    start = line.rfind("$")
     if start < 0:
         return None
     line = line[start:]
