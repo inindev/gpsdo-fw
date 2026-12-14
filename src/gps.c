@@ -40,6 +40,9 @@ char     gps_hdop[9]      = { '\0' };
 char     gps_last_frame[9]= { '\0' };
 bool     gps_last_frame_changed = false;
 uint8_t  num_sats         = 0;
+// Last GNS with a satellite count. While GNS keeps coming, its count is used, not GGA's
+static uint32_t gns_tick;
+#define GNS_HOLD_MS 3000
 uint32_t gga_frames       = 0;
 size_t   gps_line_len     = 0;
 gps_model_type  gps_model       = GPS_MODEL_UNKNOWN;
@@ -188,6 +191,18 @@ static const uint8_t ubx_tim_tp_on_valset[] = {
     0xB5, 0x62, 0x06, 0x8A, 0x09, 0x00, 0x00, 0x01, 0x00, 0x00, 0x7E, 0x01, 0x91, 0x20, 0x01, 0xCB, 0x9F
 };
 
+// u-blox modules: turn on NMEA GNS, sent with TIM-TP. Its satellite count goes up to 99, while
+// GGA's stops at 12. In separate frames from TIM-TP, so that a module that refuses GNS (the
+// u-blox 6 has none) still turns TIM-TP on.
+// CFG-MSG, 3-byte form: NMEA GNS (0xF0 0x0D) once per solution on this port. u-blox 7 and 8.
+static const uint8_t ubx_gns_on_command[] = {
+    0xB5, 0x62, 0x06, 0x01, 0x03, 0x00, 0xF0, 0x0D, 0x01, 0x08, 0x2A
+};
+// CFG-VALSET to RAM: CFG-MSGOUT-NMEA_ID_GNS_UART1 (0x209100B6) = 1. u-blox 9 and 10.
+static const uint8_t ubx_gns_on_valset[] = {
+    0xB5, 0x62, 0x06, 0x8A, 0x09, 0x00, 0x00, 0x01, 0x00, 0x00, 0xB6, 0x00, 0x91, 0x20, 0x01, 0x02, 0xB3
+};
+
 // UBX MON-VER poll (0x0A 0x04, no payload). Every u-blox module answers it, with its software
 // and hardware versions and, from the u-blox 8 on, extension strings such as "MOD=NEO-F10T".
 // An answer marks the module as a u-blox, and gives its name (gps_ubx_frame()). Sent with the
@@ -216,10 +231,12 @@ static void gps_send_model_queries(void)
     gps_sendcommand((const char*)ubx_mon_ver_poll, sizeof(ubx_mon_ver_poll));
 }
 
-static void gps_ubx_tim_tp_on(void)
+static void gps_ubx_messages_on(void)
 {
     gps_sendcommand((const char*)ubx_tim_tp_on_command, sizeof(ubx_tim_tp_on_command));
     gps_sendcommand((const char*)ubx_tim_tp_on_valset, sizeof(ubx_tim_tp_on_valset));
+    gps_sendcommand((const char*)ubx_gns_on_command, sizeof(ubx_gns_on_command));
+    gps_sendcommand((const char*)ubx_gns_on_valset, sizeof(ubx_gns_on_valset));
 }
 
 void gps_configure_module(void)
@@ -230,7 +247,7 @@ void gps_configure_module(void)
         return;
     }
     if (gps_is_ublox()) {
-        gps_ubx_tim_tp_on();
+        gps_ubx_messages_on();
         if (gps_module_name[0] == '\0') {
             gps_sendcommand((const char*)ubx_mon_ver_poll, sizeof(ubx_mon_ver_poll));
         }
@@ -565,8 +582,10 @@ static void gps_parse(char* line)
             gps_compute_locator(gps_latitude_double,gps_longitude_double);
             strsep(&line, ","); // Fix
 
-            pch = strsep(&line, ","); // Num sats used
-            num_sats = pch != NULL ? atoi(pch) : 0;
+            pch = strsep(&line, ","); // Num sats used, at most 12 in GGA
+            if (gns_tick == 0 || HAL_GetTick() - gns_tick > GNS_HOLD_MS) {
+                num_sats = pch != NULL ? atoi(pch) : 0;
+            }
 
             pch = strsep(&line, ","); // HDOP
             if(pch!=NULL && strlen(pch)<sizeof(gps_hdop))
@@ -584,6 +603,22 @@ static void gps_parse(char* line)
             gga_frames++;
         }
     } 
+    else if (strstr(line, "GNS") == line+3)
+    {
+        // $xxGNS,time,lat,NS,lon,EW,posMode,numSV,...: the satellites used, up to 99
+        char* pch = NULL;
+        int field = 0;
+        for (; field <= 7 && line != NULL; field++) {
+            pch = strsep(&line, ",");
+        }
+        if (field == 8 && pch != NULL && *pch != '\0') {
+            num_sats = atoi(pch);
+            gns_tick = HAL_GetTick();
+            if (gns_tick == 0) {
+                gns_tick = 1;
+            }
+        }
+    }
     else if (strstr(line, "RMC") == line+3) 
     {
         char* pch = strsep(&line, ",");
@@ -923,7 +958,7 @@ static bool gps_ubx_byte(uint8_t c)
     return true;
 }
 
-// TIM-TP missing for 10 s from a u-blox module: turn it on again. Covers a module that was
+// TIM-TP missing for 10 s from a u-blox module: turn it and GNS on again. Covers a module that was
 // still starting when the GPSDO configured it, or that restarted since. Before its first fix
 // a module may send no TIM-TP, and gets the command every 10 s meanwhile.
 #define TIM_TP_RETRY_MS 10000
@@ -951,7 +986,7 @@ static void gps_ubx_keepalive(void)
         return;
     }
     sent_tick = now;
-    gps_ubx_tim_tp_on();
+    gps_ubx_messages_on();
 }
 
 static char gps_hex_digit(uint8_t value)
