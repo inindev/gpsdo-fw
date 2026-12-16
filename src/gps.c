@@ -8,6 +8,7 @@
 #include "frequency.h"
 #include "fwupdate.h"
 #include "cal.h"
+#include "temp.h"
 #include "qerr.h"
 #include "inindev.h"
 #include "int.h"
@@ -1019,11 +1020,13 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
     int32_t qerr  = pps_qerr_ps;
     __enable_irq();
 
+    int16_t temp = temp_read_centi();
+
     // Format $PGDOS frame
     int payload_len = snprintf(
         (char *)buffer,
         buffer_size,
-        "$PGDOS,%c%c,%08"PRIX32",%02X,%08"PRIX32",%08"PRIX32",%04"PRIX16",%02X%02X%02X,%08"PRIX32",%04"PRIX32",%08"PRIX32,
+        "$PGDOS,%c%c,%08"PRIX32",%02X,%08"PRIX32",%08"PRIX32",%04"PRIX16",%02X%02X%02X,%08"PRIX32",%04"PRIX32",%08"PRIX32",%04"PRIX16,
         device_state,
         gps_state,
         device_uptime,
@@ -1036,7 +1039,8 @@ static bool gps_add_pgdos_frame(uint8_t *buffer, size_t buffer_size, size_t *byt
         gps_sat_u8(gps_fifo_overflow_comm),
         (uint32_t)phase,
         inindev_tau(),
-        (uint32_t)qerr);
+        (uint32_t)qerr,
+        (uint16_t)temp);
 
     if (payload_len < 0 || (size_t)payload_len >= buffer_size) {
         return false;

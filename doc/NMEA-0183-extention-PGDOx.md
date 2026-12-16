@@ -5,7 +5,7 @@ The GPSDO device sends a `$PGDOS` NMEA-0183 frame to the PC Communication Port a
 ## Frame format
 
 ```text
-$PGDOS,<STATE>,<UPTIME>,<NUM_SATS>,<ERR_MEAN>,<ERR_INST>,<PWM>,<COMM_ERRORS>,<PHASE>,<TAU>,<QERR>*CS\r\n
+$PGDOS,<STATE>,<UPTIME>,<NUM_SATS>,<ERR_MEAN>,<ERR_INST>,<PWM>,<COMM_ERRORS>,<PHASE>,<TAU>,<QERR>,<TEMP>*CS\r\n
 ```
 
 `CS` is the NMEA checksum: an 8-bit XOR of all characters between `$` and `*`, encoded as two uppercase hexadecimal characters.
@@ -24,8 +24,9 @@ $PGDOS,<STATE>,<UPTIME>,<NUM_SATS>,<ERR_MEAN>,<ERR_INST>,<PWM>,<COMM_ERRORS>,<PH
 | `PHASE` | 8 chars | Sum of the per-second frequency errors since the warm-up ended, in counts of 1/70 MHz (14.29 ns), encoded as a 32-bit signed integer in uppercase hex: the OCXO's phase against the GPS PPS, with an arbitrary zero. Sent with every algorithm. |
 | `TAU` | 4 chars | Time constant of the inindev loop in seconds, encoded as a 16-bit unsigned integer in uppercase hex; `0000` while it isn't running (another algorithm, warm-up, calibration, PWM hold). |
 | `QERR` | 8 chars | The GPS module's quantization error (qErr) of the PPS behind `PHASE`, in picoseconds, as the module reported it in UBX TIM-TP, encoded as a 32-bit signed integer in uppercase hex. `7FFFFFFF` when there was none: modules other than u-blox, or no TIM-TP since the previous PPS. See [qerr.md](qerr.md). |
+| `TEMP` | 4 chars | The MCU's temperature from its internal sensor, in hundredths of a °C, encoded as a 16-bit signed integer in uppercase hex. `8000` when the sensor can't be read. It follows the board's temperature, with some self-heating. Changes are good to a fraction of a degree, but the absolute value is uncalibrated: the sensor's offset varies by up to about ±20 °C from chip to chip. |
 
-Earlier firmware sends the frame without `PHASE` and `TAU`, and without `QERR`. A parser should
+Earlier firmware sends the frame without `PHASE` and `TAU`, without `QERR`, and without `TEMP`. A parser should
 accept 8 or more fields.
 
 ## STATE

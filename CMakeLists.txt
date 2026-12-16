@@ -75,6 +75,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/gps.c
     src/int.c
     src/qerr.c
+    src/temp.c
     src/menu.c
 )
 

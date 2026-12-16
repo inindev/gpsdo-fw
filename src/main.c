@@ -8,6 +8,7 @@
 #include "menu.h"
 #include "int.h"
 #include "tim.h"
+#include "temp.h"
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -176,6 +177,7 @@ void gpsdo(void)
     LCD_Clear();
 
     HAL_Delay(100);
+    temp_init();
     frequency_start();
 
     HAL_TIM_Base_Start(&htim3);
